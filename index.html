@@ -3,311 +3,1002 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CSV to WhatsApp Outreach Dashboard</title>
+    <title>Bigri Batta — WhatsApp Outreach Launcher</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
+      :root {
+        color-scheme: dark;
+      }
       body {
         font-family:
           "Inter",
           system-ui,
           -apple-system,
           sans-serif;
+        background-color: #070512;
+      }
+      .sidebar-glow {
+        background:
+          radial-gradient(
+            circle at 0% 100%,
+            rgba(124, 58, 237, 0.28) 0%,
+            rgba(79, 70, 229, 0.1) 36%,
+            transparent 65%
+          ),
+          #0c091a;
+      }
+      .glass-card {
+        background: linear-gradient(
+          180deg,
+          rgba(22, 17, 44, 0.92) 0%,
+          rgba(14, 11, 29, 0.96) 100%
+        );
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        box-shadow:
+          0 0 0 1px rgba(139, 92, 246, 0.05),
+          0 16px 40px -18px rgba(0, 0, 0, 0.75);
+      }
+      .nav-active {
+        background: linear-gradient(90deg, #7c3aed 0%, #5b21b6 100%);
+        color: #ffffff;
+        box-shadow: 0 8px 20px -6px rgba(124, 58, 237, 0.55);
       }
       .sent-row {
-        opacity: 0.45;
+        opacity: 0.48;
+      }
+      ::-webkit-scrollbar {
+        width: 7px;
+        height: 7px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0c091a;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #2e2454;
+        border-radius: 999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #4c3b8a;
       }
     </style>
   </head>
-  <body class="bg-slate-950 text-slate-100 min-h-screen p-6">
-    <div class="max-w-6xl mx-auto space-y-6">
-      <!-- Header -->
-      <div
-        class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4"
+  <body class="text-slate-100 min-h-screen antialiased">
+    <div class="min-h-screen flex flex-col lg:flex-row">
+      <!-- Left Sidebar -->
+      <aside
+        class="sidebar-glow lg:w-64 w-full border-b lg:border-b-0 lg:border-r border-violet-950/70 flex flex-col justify-between shrink-0"
       >
-        <div>
-          <h1 class="text-2xl font-bold text-white tracking-tight">
-            CSV WhatsApp Outreach Launcher
-          </h1>
-          <p class="text-sm text-slate-400">
-            Upload your scraped Google Maps CSV, map the columns, and click
-            through to send safely.
-          </p>
-        </div>
-        <div class="flex items-center gap-3">
-          <label class="text-xs font-medium text-slate-400"
-            >Open links in:</label
-          >
-          <select
-            id="launchMode"
-            class="bg-slate-900 border border-slate-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-emerald-500"
-          >
-            <option value="app">
-              WhatsApp App (Mobile / Desktop - Direct App Launch)
-            </option>
-            <option value="web">WhatsApp Web (Browser Tab)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Top Controls: CSV Upload + Message Template -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Left: CSV Upload & Column Mapping -->
-        <div
-          class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4"
-        >
-          <h2
-            class="text-sm font-semibold uppercase tracking-wider text-emerald-400"
-          >
-            1. Upload CSV & Map Columns
-          </h2>
-
-          <div>
-            <input
-              type="file"
-              id="csvFile"
-              accept=".csv"
-              class="block w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-500 file:text-slate-950 hover:file:bg-emerald-400 cursor-pointer bg-slate-950 rounded-lg border border-slate-800 p-1.5"
-            />
-          </div>
-
-          <div id="columnSelectors" class="grid grid-cols-2 gap-3 hidden">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Business Name Column</label
-              >
-              <select
-                id="nameCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Phone Number Column</label
-              >
-              <select
-                id="phoneCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Category / Type Column</label
-              >
-              <select
-                id="categoryCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Website Column</label
-              >
-              <select
-                id="websiteCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Rating Column</label
-              >
-              <select
-                id="ratingCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Reviews Column</label
-              >
-              <select
-                id="reviewsCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Address Column</label
-              >
-              <select
-                id="addressCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1"
-                >Google Maps URL Column</label
-              >
-              <select
-                id="mapsUrlCol"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-              ></select>
-            </div>
-          </div>
-
-          <div class="space-y-2 pt-1">
-            <label
-              class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"
+        <div class="p-5 space-y-6">
+          <!-- Brand Logo -->
+          <div class="flex items-center justify-between gap-3">
+            <a
+              href="#"
+              onclick="switchView('outreach'); return false;"
+              class="flex items-center gap-2.5 focus:outline-none"
             >
-              <input
-                type="checkbox"
-                id="cleanNames"
-                checked
-                class="rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-0"
-                onchange="renderTable()"
+              <img
+                src="./logo.png"
+                alt="Bigri Batta"
+                class="h-9 w-auto object-contain select-none"
+                onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
               />
-              Auto-clean long Google Maps titles (strip after "-" or "|")
-            </label>
-            <label
-              class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"
+              <span
+                id="logoFallback"
+                class="hidden text-xl font-extrabold tracking-tight text-white"
+              >
+                Bigri <span class="text-violet-400">Batta</span>
+              </span>
+            </a>
+            <span
+              class="lg:hidden text-[11px] px-2 py-0.5 rounded-full bg-violet-950/80 text-violet-300 border border-violet-800/60"
             >
-              <input
-                type="checkbox"
-                id="onlyMobile"
-                checked
-                class="rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-0"
-                onchange="renderTable()"
-              />
-              Hide landlines & invalid numbers (keep only 10-digit Indian
-              mobile)
-            </label>
+              Outreach
+            </span>
           </div>
 
-          <div
-            class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400"
-          >
-            <span id="statsText">0 valid leads loaded</span>
+          <!-- Sidebar Navigation -->
+          <nav class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 text-sm">
             <button
-              onclick="clearSentHistory()"
-              class="text-rose-400 hover:underline"
+              type="button"
+              data-nav="outreach"
+              onclick="switchView('outreach')"
+              class="nav-btn nav-active flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
             >
-              Reset "Sent" History
+              <svg
+                class="w-4 h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"
+                />
+              </svg>
+              <span>Outreach</span>
             </button>
-          </div>
+
+            <button
+              type="button"
+              data-nav="leads"
+              onclick="switchView('leads')"
+              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+            >
+              <span class="flex items-center gap-3">
+                <svg
+                  class="w-4 h-4 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zm14 14v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
+                  />
+                </svg>
+                <span>Leads</span>
+              </span>
+              <span
+                id="navLeadCount"
+                class="hidden text-[11px] px-1.5 py-0.5 rounded-md bg-violet-950 text-violet-300 border border-violet-800/50 font-mono"
+              >
+                0
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-nav="analytics"
+              onclick="switchView('analytics')"
+              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+            >
+              <svg
+                class="w-4 h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M18 20V10M12 20V4M6 20v-6"
+                />
+              </svg>
+              <span>Analytics</span>
+            </button>
+
+            <button
+              type="button"
+              data-nav="templates"
+              onclick="switchView('templates')"
+              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+            >
+              <svg
+                class="w-4 h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"
+                />
+              </svg>
+              <span>Templates</span>
+            </button>
+
+            <button
+              type="button"
+              data-nav="settings"
+              onclick="switchView('settings')"
+              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+            >
+              <svg
+                class="w-4 h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 15a3 3 0 100-6 3 3 0 000 6z"
+                />
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"
+                />
+              </svg>
+              <span>Settings</span>
+            </button>
+          </nav>
         </div>
 
-        <!-- Right: Message Template -->
+        <!-- Bottom Profile Card -->
         <div
-          class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between"
+          class="hidden lg:block p-4 border-t border-violet-950/70 bg-black/20"
         >
-          <div>
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <h2
-                class="text-sm font-semibold uppercase tracking-wider text-emerald-400"
+          <button
+            type="button"
+            onclick="switchView('settings')"
+            class="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-violet-950/40 transition text-left"
+          >
+            <div
+              id="profileAvatar"
+              class="w-9 h-9 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center font-bold text-sm text-white shrink-0"
+            >
+              S
+            </div>
+            <div class="min-w-0 flex-1">
+              <div
+                id="profileNameDisplay"
+                class="text-sm font-semibold text-white truncate"
               >
-                2. Message Template
-              </h2>
-              <div class="flex flex-wrap items-center gap-1 text-xs text-slate-400">
-                <span>Insert:</span>
-                <button type="button" onclick="insertPlaceholder('{name}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-1.5 py-0.5 rounded font-mono">{name}</button>
-                <button type="button" onclick="insertPlaceholder('{category}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-1.5 py-0.5 rounded font-mono">{category}</button>
-                <button type="button" onclick="insertPlaceholder('{rating}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-1.5 py-0.5 rounded font-mono">{rating}</button>
-                <button type="button" onclick="insertPlaceholder('{reviews}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-1.5 py-0.5 rounded font-mono">{reviews}</button>
-                <button type="button" onclick="insertPlaceholder('{website}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-1.5 py-0.5 rounded font-mono">{website}</button>
-                <button type="button" onclick="insertPlaceholder('{address}')" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-1.5 py-0.5 rounded font-mono">{address}</button>
+                Siddharth
+              </div>
+              <div
+                id="profileEmailDisplay"
+                class="text-[11px] text-slate-400 truncate"
+              >
+                siddharth@bigri-batta.com
               </div>
             </div>
-            <textarea
-              id="msgTemplate"
-              rows="7"
-              class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-100 focus:outline-none focus:border-emerald-500 leading-relaxed"
+            <svg
+              class="w-4 h-4 text-slate-500 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
             >
-Hi {name} team! 👋
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header Bar -->
+        <header
+          class="border-b border-violet-950/70 bg-[#0a0817]/90 backdrop-blur px-6 py-3.5 flex flex-wrap items-center justify-between gap-4"
+        >
+          <div class="relative flex-1 max-w-md min-w-[220px]">
+            <svg
+              class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 21l-4.35-4.35"
+              />
+            </svg>
+            <input
+              type="text"
+              id="globalSearch"
+              placeholder="Search leads, categories, socials..."
+              oninput="syncSearchFromTop(this.value)"
+              class="w-full bg-[#130f26] border border-violet-900/50 rounded-full pl-10 pr-14 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-500 transition"
+            />
+            <span
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 bg-[#1c1638] border border-violet-900/50 px-1.5 py-0.5 rounded font-mono pointer-events-none"
+            >
+              ⌘ K
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div
+              id="cooldownPill"
+              class="hidden items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-amber-950/70 border border-amber-700/60 text-amber-300 font-medium"
+            >
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="cooldownPillText">Wait 35s</span>
+            </div>
+
+            <button
+              type="button"
+              onclick="switchView('analytics')"
+              title="View Lead Analytics"
+              class="p-2 rounded-xl bg-[#130f26] border border-violet-900/50 text-slate-300 hover:text-white hover:border-violet-600 transition relative"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              onclick="switchView('settings')"
+              class="flex items-center gap-2 bg-[#130f26] border border-violet-900/50 hover:border-violet-600 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 transition"
+            >
+              <svg
+                class="w-3.5 h-3.5 text-violet-400"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"
+                />
+              </svg>
+              <span id="workspaceDisplay">Bigri Batta</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="flex-1 p-5 lg:p-6 space-y-5 max-w-[1600px] w-full mx-auto">
+          <!-- Page Title + Launch Mode -->
+          <div
+            class="flex flex-col md:flex-row md:items-center justify-between gap-4"
+          >
+            <div>
+              <h1
+                id="pageTitle"
+                class="text-2xl font-bold text-white tracking-tight"
+              >
+                CSV WhatsApp Outreach Launcher
+              </h1>
+              <p id="pageSubtitle" class="text-sm text-slate-400 mt-0.5">
+                Upload your Google Maps CSV, separate Instagram &amp; Facebook
+                profiles automatically, filter leads, and send safely.
+              </p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <label class="text-xs font-medium text-slate-400"
+                >Open links in:</label
+              >
+              <select
+                id="launchMode"
+                class="bg-[#130f26] border border-violet-900/60 text-sm rounded-xl px-3 py-2 text-white focus:outline-none focus:border-violet-500"
+              >
+                <option value="app">
+                  WhatsApp App (Mobile / Desktop - Direct App Launch)
+                </option>
+                <option value="web">WhatsApp Web (Browser Tab)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- OUTREACH / LEADS MAIN VIEW -->
+          <div id="view-outreach" class="space-y-5">
+            <!-- Top Cards: CSV Upload + Message Template -->
+            <div
+              id="setupCardsSection"
+              class="grid grid-cols-1 xl:grid-cols-12 gap-5"
+            >
+              <!-- Card 1: CSV Upload & Column Mapping -->
+              <div class="xl:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="w-6 h-6 rounded-full bg-violet-600 text-white text-xs font-bold flex items-center justify-center shrink-0"
+                    >1</span
+                  >
+                  <h2
+                    class="text-xs font-bold uppercase tracking-wider text-violet-300"
+                  >
+                    Upload CSV &amp; Map Columns
+                  </h2>
+                </div>
+
+                <!-- Custom File Input Bar -->
+                <div
+                  class="flex items-center gap-3 bg-[#090714] border border-violet-900/50 rounded-xl p-1.5"
+                >
+                  <label
+                    for="csvFile"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-semibold cursor-pointer transition shrink-0 shadow-md shadow-violet-950/60"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                      />
+                    </svg>
+                    <span>Choose File</span>
+                  </label>
+                  <input type="file" id="csvFile" accept=".csv" class="hidden" />
+                  <span
+                    id="fileNameDisplay"
+                    class="text-xs text-slate-300 truncate pr-2"
+                  >
+                    No CSV file selected
+                  </span>
+                </div>
+
+                <div
+                  id="columnSelectors"
+                  class="grid grid-cols-2 gap-3 hidden"
+                >
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Business Name Column</label
+                    >
+                    <select
+                      id="nameCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Phone Number Column</label
+                    >
+                    <select
+                      id="phoneCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Category / Type Column</label
+                    >
+                    <select
+                      id="categoryCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Website / Social URL Column</label
+                    >
+                    <select
+                      id="websiteCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Rating Column</label
+                    >
+                    <select
+                      id="ratingCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Reviews Column</label
+                    >
+                    <select
+                      id="reviewsCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Address Column</label
+                    >
+                    <select
+                      id="addressCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1"
+                      >Google Maps URL Column</label
+                    >
+                    <select
+                      id="mapsUrlCol"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                    ></select>
+                  </div>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                  <label
+                    class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      id="cleanNames"
+                      checked
+                      class="rounded bg-[#090714] border-violet-800 accent-violet-500"
+                      onchange="renderTable()"
+                    />
+                    Auto-clean long Google Maps titles (strip after "-" or "|")
+                  </label>
+                  <label
+                    class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      id="onlyMobile"
+                      checked
+                      class="rounded bg-[#090714] border-violet-800 accent-violet-500"
+                      onchange="renderTable()"
+                    />
+                    Hide landlines &amp; invalid numbers (keep 10-digit Indian
+                    mobile)
+                  </label>
+                </div>
+
+                <div
+                  class="pt-2.5 border-t border-violet-950/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400"
+                >
+                  <span id="statsText">0 valid leads loaded</span>
+                  <button
+                    type="button"
+                    onclick="clearSentHistory()"
+                    class="text-rose-400 hover:text-rose-300 hover:underline font-medium"
+                  >
+                    Reset "Sent" History
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card 2: Message Template -->
+              <div
+                class="xl:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-3"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span
+                      class="w-6 h-6 rounded-full bg-violet-600 text-white text-xs font-bold flex items-center justify-center shrink-0"
+                      >2</span
+                    >
+                    <h2
+                      class="text-xs font-bold uppercase tracking-wider text-violet-300"
+                    >
+                      Message Template
+                    </h2>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1 text-[11px]">
+                    <span class="text-slate-400 mr-1">Insert:</span>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{name}')"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {name}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{category}')"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {category}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{rating}')"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {rating}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{reviews}')"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {reviews}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{website}')"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {website}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{instagram}')"
+                      class="bg-[#1b1536] hover:bg-pink-900/50 border border-pink-900/60 text-pink-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {instagram}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{facebook}')"
+                      class="bg-[#1b1536] hover:bg-blue-900/50 border border-blue-900/60 text-blue-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {facebook}
+                    </button>
+                    <button
+                      type="button"
+                      onclick="insertPlaceholder('{address}')"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                    >
+                      {address}
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  id="msgTemplate"
+                  rows="8"
+                  class="w-full flex-1 bg-[#090714] border border-violet-900/60 rounded-xl p-3.5 text-sm text-slate-100 focus:outline-none focus:border-violet-500 leading-relaxed resize-y"
+                >Hi {name} team! 👋
 
 I’m a local software developer launching a new Restaurant POS & Billing System (Table billing, KOT printing, GST receipts, and daily sales tracking—with zero yearly renewal fees like Petpooja).
 
 Before our public launch, I’m giving 3 local cafes full access completely FREE for 30 days (including free menu setup) in exchange for honest feedback and a short testimonial.
 
-Would you be open to claiming one of the 3 free beta spots this week? Just reply "DEMO" and I’ll send over a quick 30-second video preview of how the billing screen works!</textarea
+Would you be open to claiming one of the 3 free beta spots this week? Just reply "DEMO" and I’ll send over a quick 30-second video preview of how the billing screen works!</textarea>
+
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"
+                >
+                  <span>
+                    Links update live as you edit the template or any business
+                    name.
+                  </span>
+                  <button
+                    type="button"
+                    onclick="saveCurrentAsTemplate()"
+                    class="text-violet-300 hover:text-violet-200 font-medium hover:underline"
+                  >
+                    + Save to Templates
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filters Bar -->
+            <div
+              id="filtersBar"
+              class="glass-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 hidden"
             >
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1"
+                  >Filter by Type / Category</label
+                >
+                <select
+                  id="categoryFilter"
+                  onchange="renderTable()"
+                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                >
+                  <option value="">All Categories</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1"
+                  >Website &amp; Socials</label
+                >
+                <select
+                  id="websiteFilter"
+                  onchange="renderTable()"
+                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                >
+                  <option value="all">All Leads</option>
+                  <option value="no_website">No Real Website</option>
+                  <option value="has_website">Has Real Website</option>
+                  <option value="has_instagram">Has Instagram</option>
+                  <option value="has_facebook">Has Facebook</option>
+                  <option value="no_web_no_social">
+                    No Website &amp; No Socials
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1"
+                  >Max Reviews Filter</label
+                >
+                <div
+                  class="flex items-center gap-2 bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-1.5"
+                >
+                  <input
+                    type="checkbox"
+                    id="maxReviewsEnabled"
+                    checked
+                    onchange="renderTable()"
+                    class="rounded accent-violet-500 cursor-pointer"
+                  />
+                  <span class="text-xs text-slate-300 whitespace-nowrap"
+                    >Hide &gt;</span
+                  >
+                  <input
+                    type="number"
+                    id="maxReviewsLimit"
+                    value="200"
+                    min="0"
+                    step="10"
+                    oninput="renderTable()"
+                    class="w-full bg-[#130f26] border border-violet-900/60 rounded px-2 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1"
+                  >Sort By</label
+                >
+                <select
+                  id="sortOrder"
+                  onchange="renderTable()"
+                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                >
+                  <option value="default">CSV Order</option>
+                  <option value="reviews_asc">Fewest Reviews</option>
+                  <option value="reviews_desc">Most Reviews</option>
+                  <option value="rating_desc">Highest Rating</option>
+                  <option value="pending_first">Pending First</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1"
+                  >Search Leads</label
+                >
+                <input
+                  type="text"
+                  id="searchFilter"
+                  placeholder="Name, category, @ig, address..."
+                  oninput="syncSearchFromFilter(this.value)"
+                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                />
+              </div>
+            </div>
+
+            <!-- Leads Table -->
+            <div class="glass-card rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      class="border-b border-violet-950/80 bg-[#0b0818] text-[11px] uppercase tracking-wider text-slate-400"
+                    >
+                      <th class="py-3.5 px-4 w-14">
+                        <div class="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id="selectAllRows"
+                            onchange="toggleAllRows(this.checked)"
+                            class="rounded accent-violet-500 cursor-pointer"
+                            title="Select all visible"
+                          />
+                          <span>#</span>
+                        </div>
+                      </th>
+                      <th class="py-3.5 px-4">Business Name (Editable)</th>
+                      <th class="py-3.5 px-4">Type / Category</th>
+                      <th class="py-3.5 px-4">Rating &amp; Reviews</th>
+                      <th class="py-3.5 px-4">Website</th>
+                      <th class="py-3.5 px-4">Instagram</th>
+                      <th class="py-3.5 px-4">Facebook</th>
+                      <th class="py-3.5 px-4">Mobile Number</th>
+                      <th class="py-3.5 px-4">Status</th>
+                      <th class="py-3.5 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="leadsBody"
+                    class="divide-y divide-violet-950/60 text-sm"
+                  >
+                    <tr>
+                      <td
+                        colspan="10"
+                        class="py-14 text-center text-slate-400 text-sm"
+                      >
+                        Upload a Google Maps CSV above to separate Website,
+                        Instagram, and Facebook leads and start sending.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Filters Bar -->
-      <div
-        id="filtersBar"
-        class="bg-slate-900 border border-slate-800 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 hidden"
-      >
-        <div>
-          <label class="block text-xs text-slate-400 mb-1"
-            >Filter by Type / Category</label
-          >
-          <select
-            id="categoryFilter"
-            onchange="renderTable()"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-          >
-            <option value="">All Categories</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Website Status</label>
-          <select
-            id="websiteFilter"
-            onchange="renderTable()"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-          >
-            <option value="all">All Leads</option>
-            <option value="no_website">No Website Only</option>
-            <option value="has_website">Has Website Only</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Sort By</label>
-          <select
-            id="sortOrder"
-            onchange="renderTable()"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white"
-          >
-            <option value="default">CSV Order</option>
-            <option value="reviews_desc">Most Reviews</option>
-            <option value="reviews_asc">Fewest Reviews</option>
-            <option value="rating_desc">Highest Rating</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Search Leads</label>
-          <input
-            type="text"
-            id="searchFilter"
-            placeholder="Name, category, address..."
-            oninput="renderTable()"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
-          />
-        </div>
-      </div>
+          <!-- ANALYTICS VIEW -->
+          <div id="view-analytics" class="hidden space-y-5">
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+              <div class="glass-card rounded-2xl p-4">
+                <div class="text-xs text-slate-400">Valid Mobile Leads</div>
+                <div
+                  id="statTotalValid"
+                  class="text-2xl font-bold text-white mt-1"
+                >
+                  0
+                </div>
+              </div>
+              <div class="glass-card rounded-2xl p-4">
+                <div class="text-xs text-slate-400">Sent / Clicked</div>
+                <div
+                  id="statSentCount"
+                  class="text-2xl font-bold text-emerald-400 mt-1"
+                >
+                  0
+                </div>
+              </div>
+              <div class="glass-card rounded-2xl p-4">
+                <div class="text-xs text-slate-400">No Real Website</div>
+                <div
+                  id="statNoWebsite"
+                  class="text-2xl font-bold text-violet-300 mt-1"
+                >
+                  0
+                </div>
+              </div>
+              <div class="glass-card rounded-2xl p-4">
+                <div class="text-xs text-slate-400">Instagram Profiles</div>
+                <div
+                  id="statInstagram"
+                  class="text-2xl font-bold text-pink-400 mt-1"
+                >
+                  0
+                </div>
+              </div>
+              <div class="glass-card rounded-2xl p-4">
+                <div class="text-xs text-slate-400">Facebook Pages</div>
+                <div
+                  id="statFacebook"
+                  class="text-2xl font-bold text-blue-400 mt-1"
+                >
+                  0
+                </div>
+              </div>
+              <div class="glass-card rounded-2xl p-4">
+                <div class="text-xs text-slate-400">Filtered (&gt; Max Rev)</div>
+                <div
+                  id="statFilteredReviews"
+                  class="text-2xl font-bold text-amber-400 mt-1"
+                >
+                  0
+                </div>
+              </div>
+            </div>
 
-      <!-- Leads Table -->
-      <div
-        class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden"
-      >
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr
-                class="border-b border-slate-800 bg-slate-950/60 text-xs uppercase text-slate-400"
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="text-sm font-semibold text-white mb-3">
+                Category Breakdown
+              </h3>
+              <div
+                id="categoryBreakdown"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs text-slate-300"
               >
-                <th class="py-3.5 px-4 w-12">#</th>
-                <th class="py-3.5 px-4">Business Name (Editable)</th>
-                <th class="py-3.5 px-4">Type / Category</th>
-                <th class="py-3.5 px-4">Rating &amp; Reviews</th>
-                <th class="py-3.5 px-4">Website</th>
-                <th class="py-3.5 px-4">Mobile Number</th>
-                <th class="py-3.5 px-4">Status</th>
-                <th class="py-3.5 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody id="leadsBody" class="divide-y divide-slate-800/70 text-sm">
-              <tr>
-                <td colspan="8" class="py-12 text-center text-slate-500">
-                  Upload a CSV file above to generate your clickable WhatsApp
-                  table.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                <div class="text-slate-500">
+                  Upload a CSV in Outreach to see analytics.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TEMPLATES VIEW -->
+          <div id="view-templates" class="hidden space-y-5">
+            <div class="glass-card rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-semibold text-white">
+                    Saved Message Templates
+                  </h3>
+                  <p class="text-xs text-slate-400">
+                    Save pitch variations for cafes, restaurants, salons, or
+                    no-website businesses.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onclick="saveCurrentAsTemplate()"
+                  class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition"
+                >
+                  + Save Current Outreach Template
+                </button>
+              </div>
+              <div
+                id="templatesList"
+                class="grid grid-cols-1 md:grid-cols-2 gap-4"
+              ></div>
+            </div>
+          </div>
+
+          <!-- SETTINGS VIEW -->
+          <div id="view-settings" class="hidden space-y-5">
+            <div class="glass-card rounded-2xl p-5 max-w-2xl space-y-4">
+              <h3 class="text-base font-semibold text-white">
+                Workspace &amp; Outreach Settings
+              </h3>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1"
+                    >Workspace Name</label
+                  >
+                  <input
+                    type="text"
+                    id="settingWorkspace"
+                    class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1"
+                    >Your Name</label
+                  >
+                  <input
+                    type="text"
+                    id="settingName"
+                    class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1"
+                    >Your Email</label
+                  >
+                  <input
+                    type="email"
+                    id="settingEmail"
+                    class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-400 mb-1"
+                    >Anti-Ban Cooldown (seconds)</label
+                  >
+                  <input
+                    type="number"
+                    id="settingCooldown"
+                    min="5"
+                    max="180"
+                    class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onclick="saveSettings()"
+                  class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition"
+                >
+                  Save Settings
+                </button>
+                <button
+                  type="button"
+                  onclick="clearSentHistory()"
+                  class="px-4 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-800/60 text-rose-300 text-xs font-semibold transition"
+                >
+                  Reset "Sent" History
+                </button>
+                <button
+                  type="button"
+                  onclick="clearCustomNames()"
+                  class="px-4 py-2 rounded-xl bg-[#130f26] hover:bg-violet-950/60 border border-violet-900/60 text-slate-300 text-xs font-semibold transition"
+                >
+                  Reset Edited Business Names
+                </button>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     </div>
 
@@ -315,13 +1006,93 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
       let rawRows = [];
       let headers = [];
       let leadsByPhone = {};
+      let lastAnalytics = {
+        totalValid: 0,
+        sentCount: 0,
+        noWebsite: 0,
+        instagram: 0,
+        facebook: 0,
+        hiddenByReviews: 0,
+        categories: new Map(),
+      };
+
       let sentPhones = JSON.parse(
         localStorage.getItem("wa_sent_phones") || "{}",
       );
       let customNames = JSON.parse(
         localStorage.getItem("wa_custom_names") || "{}",
       );
+      let savedSettings = JSON.parse(
+        localStorage.getItem("bb_settings") || "{}",
+      );
+      let savedTemplates = JSON.parse(
+        localStorage.getItem("bb_templates") || "null",
+      );
+
+      if (!Array.isArray(savedTemplates)) {
+        savedTemplates = [
+          {
+            id: "pos-beta",
+            title: "Restaurant / Cafe POS Beta",
+            body: document.getElementById("msgTemplate").value,
+          },
+          {
+            id: "no-website",
+            title: "No Website / Instagram-Only Pitch",
+            body: `Hi {name} team! 👋\n\nI noticed your {category} profile on Google Maps ({rating}★, {reviews} reviews) and saw you don't have a dedicated website yet.\n\nI build fast, mobile-ready websites & WhatsApp ordering pages for local businesses so customers can find your menu, location, and book directly without third-party commissions.\n\nWould you like me to send a quick free mockup for {name}?`,
+          },
+        ];
+        localStorage.setItem("bb_templates", JSON.stringify(savedTemplates));
+      }
+
+      const defaultSettings = {
+        workspace: "Bigri Batta",
+        name: "Siddharth",
+        email: "siddharth@bigri-batta.com",
+        cooldownSec: 35,
+      };
+      savedSettings = { ...defaultSettings, ...savedSettings };
+
+      function applySettingsToUi() {
+        document.getElementById("workspaceDisplay").textContent =
+          savedSettings.workspace;
+        document.getElementById("profileNameDisplay").textContent =
+          savedSettings.name;
+        document.getElementById("profileEmailDisplay").textContent =
+          savedSettings.email;
+        document.getElementById("profileAvatar").textContent = (
+          savedSettings.name || "B"
+        )
+          .trim()
+          .charAt(0)
+          .toUpperCase();
+
+        document.getElementById("settingWorkspace").value =
+          savedSettings.workspace;
+        document.getElementById("settingName").value = savedSettings.name;
+        document.getElementById("settingEmail").value = savedSettings.email;
+        document.getElementById("settingCooldown").value =
+          savedSettings.cooldownSec;
+      }
+      applySettingsToUi();
+
       let cooldownTimer = null;
+
+      function isMobileDevice() {
+        return (
+          /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+            navigator.userAgent,
+          ) ||
+          (window.innerWidth <= 768 &&
+            ("ontouchstart" in window || navigator.maxTouchPoints > 0))
+        );
+      }
+
+      if (isMobileDevice()) {
+        document.getElementById("launchMode").value = "app";
+      } else {
+        document.getElementById("launchMode").value = "web";
+      }
 
       function escapeHtml(str) {
         return String(str || "").replace(
@@ -337,6 +1108,81 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         );
       }
 
+      function switchView(view) {
+        const isLeadsOnly = view === "leads";
+        const isOutreachOrLeads = view === "outreach" || view === "leads";
+
+        document
+          .getElementById("view-outreach")
+          .classList.toggle("hidden", !isOutreachOrLeads);
+        document
+          .getElementById("setupCardsSection")
+          .classList.toggle("hidden", isLeadsOnly);
+        document
+          .getElementById("view-analytics")
+          .classList.toggle("hidden", view !== "analytics");
+        document
+          .getElementById("view-templates")
+          .classList.toggle("hidden", view !== "templates");
+        document
+          .getElementById("view-settings")
+          .classList.toggle("hidden", view !== "settings");
+
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          const active = btn.getAttribute("data-nav") === view;
+          btn.classList.toggle("nav-active", active);
+          btn.classList.toggle("text-slate-400", !active);
+        });
+
+        const titles = {
+          outreach: [
+            "CSV WhatsApp Outreach Launcher",
+            "Upload your Google Maps CSV, separate Instagram & Facebook profiles automatically, filter leads, and send safely.",
+          ],
+          leads: [
+            "Leads Pipeline",
+            "Filter by category, website/social status, and review count to focus your WhatsApp outreach.",
+          ],
+          analytics: [
+            "Lead Analytics",
+            "Live breakdown of your uploaded CSV, social channels, review filter, and send progress.",
+          ],
+          templates: [
+            "Message Templates",
+            "Save and switch between outreach templates with {name}, {category}, {instagram}, and {facebook} tags.",
+          ],
+          settings: [
+            "Settings",
+            "Customize your Bigri Batta workspace profile, anti-ban cooldown, and saved browser history.",
+          ],
+        };
+        const [t, sub] = titles[view] || titles.outreach;
+        document.getElementById("pageTitle").textContent = t;
+        document.getElementById("pageSubtitle").textContent = sub;
+
+        if (view === "analytics") renderAnalytics();
+        if (view === "templates") renderTemplates();
+      }
+
+      function syncSearchFromTop(val) {
+        document.getElementById("searchFilter").value = val;
+        renderTable();
+      }
+
+      function syncSearchFromFilter(val) {
+        document.getElementById("globalSearch").value = val;
+        renderTable();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          const el = document.getElementById("globalSearch");
+          el.focus();
+          el.select();
+        }
+      });
+
       function insertPlaceholder(token) {
         const ta = document.getElementById("msgTemplate");
         const start = ta.selectionStart ?? ta.value.length;
@@ -347,25 +1193,7 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         refreshAllWhatsAppLinks();
       }
 
-      function isMobileDevice() {
-        return (
-          /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-            navigator.userAgent,
-          ) ||
-          (window.innerWidth <= 768 &&
-            ("ontouchstart" in window || navigator.maxTouchPoints > 0))
-        );
-      }
-
-      // Auto-detect device: On mobile, default to "app" to directly launch the native WhatsApp app
-      if (isMobileDevice()) {
-        document.getElementById("launchMode").value = "app";
-      } else {
-        document.getElementById("launchMode").value = "web";
-      }
-
       function parseCSV(text) {
-        // Strip UTF-8 BOM exported by the Google Maps scraper
         const cleanText = String(text || "").replace(/^\uFEFF/, "");
         const rows = [];
         let currentRow = [];
@@ -403,6 +1231,51 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         return rows;
       }
 
+      function normalizeExternalUrl(raw) {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) return "";
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(trimmed)) {
+          return `https://${trimmed}`;
+        }
+        return "";
+      }
+
+      function formatSocialLabel(url, platform) {
+        try {
+          const u = new URL(url);
+          const parts = u.pathname.split("/").filter(Boolean);
+          if (platform === "instagram") {
+            const skip = new Set(["p", "reel", "reels", "stories", "explore"]);
+            if (parts.length > 0 && !skip.has(parts[0].toLowerCase())) {
+              return `@${parts[0].replace(/^@/, "")}`;
+            }
+            return "Instagram";
+          }
+          if (platform === "facebook") {
+            if (parts.length > 0 && parts[0].toLowerCase() !== "profile.php") {
+              return parts[0];
+            }
+            return "Facebook Page";
+          }
+          return u.hostname.replace(/^www\./i, "");
+        } catch {
+          return url;
+        }
+      }
+
+      function classifyWebsiteField(rawUrl) {
+        const url = normalizeExternalUrl(rawUrl);
+        if (!url) return { website: "", instagram: "", facebook: "" };
+        if (/(?:^|\/\/|\.)(instagram\.com|instagr\.am)\b/i.test(url)) {
+          return { website: "", instagram: url, facebook: "" };
+        }
+        if (/(?:^|\/\/|\.)(facebook\.com|fb\.com|fb\.me)\b/i.test(url)) {
+          return { website: "", instagram: "", facebook: url };
+        }
+        return { website: url, instagram: "", facebook: "" };
+      }
+
       const OPTIONAL_COL_IDS = [
         "categoryCol",
         "websiteCol",
@@ -412,11 +1285,16 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         "mapsUrlCol",
       ];
 
+      let extraInstagramCol = -1;
+      let extraFacebookCol = -1;
+
       document
         .getElementById("csvFile")
         .addEventListener("change", function (e) {
           const file = e.target.files[0];
           if (!file) return;
+
+          document.getElementById("fileNameDisplay").textContent = file.name;
 
           const reader = new FileReader();
           reader.onload = function (evt) {
@@ -428,6 +1306,8 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
             headers = parsed[0];
             rawRows = parsed.slice(1);
+            extraInstagramCol = -1;
+            extraFacebookCol = -1;
 
             const nameSelect = document.getElementById("nameCol");
             const phoneSelect = document.getElementById("phoneCol");
@@ -483,6 +1363,12 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
               if (lower.includes("maps") || lower.includes("url")) {
                 document.getElementById("mapsUrlCol").value = idx;
               }
+              if (lower.includes("instagram") || lower === "ig") {
+                extraInstagramCol = idx;
+              }
+              if (lower.includes("facebook") || lower === "fb") {
+                extraFacebookCol = idx;
+              }
             });
 
             document
@@ -490,14 +1376,16 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
               .classList.remove("hidden");
             document.getElementById("filtersBar").classList.remove("hidden");
 
-            [nameSelect, phoneSelect, ...OPTIONAL_COL_IDS.map((id) => document.getElementById(id))].forEach(
-              (sel) => {
-                sel.onchange = () => {
-                  populateCategoryFilter();
-                  renderTable();
-                };
-              },
-            );
+            [
+              nameSelect,
+              phoneSelect,
+              ...OPTIONAL_COL_IDS.map((id) => document.getElementById(id)),
+            ].forEach((sel) => {
+              sel.onchange = () => {
+                populateCategoryFilter();
+                renderTable();
+              };
+            });
 
             populateCategoryFilter();
             renderTable();
@@ -532,7 +1420,6 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
       function cleanBusinessName(name) {
         if (!name) return "";
-        // Remove Google Maps / accessibility artifacts like "Visited link"
         let cleaned = name
           .replace(/[\s·•|–-]*\bvisited\s+link\b[\s·•|–-]*/gi, " ")
           .trim();
@@ -540,21 +1427,26 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         return cleaned.split(/\s+[-|–•:]\s+/)[0].trim();
       }
 
-      // FIXED: Handles "+91 098320...", multiple numbers in one cell, and standard 10-digit mobile numbers
       function extractIndianMobile(raw) {
         if (!raw) return null;
-        // Strip everything except digits
         const digits = raw.replace(/\D/g, "");
-        // Match the last 10 digits if it starts with 6, 7, 8, or 9 (handles 91098..., 098..., 9198...)
         const match = digits.match(/(?:^(?:91)?0?)?([6-9]\d{9})$/);
         return match ? match[1] : null;
+      }
+
+      function parseReviewCount(val) {
+        const digits = String(val || "").replace(/[^\d]/g, "");
+        return digits ? parseInt(digits, 10) : null;
       }
 
       function buildWhatsAppUrl(leadOrPhone, overrideName) {
         const lead =
           typeof leadOrPhone === "object"
             ? leadOrPhone
-            : leadsByPhone[leadOrPhone] || { phone: leadOrPhone, name: overrideName || "" };
+            : leadsByPhone[leadOrPhone] || {
+                phone: leadOrPhone,
+                name: overrideName || "",
+              };
         const name = overrideName !== undefined ? overrideName : lead.name || "";
         const template = document.getElementById("msgTemplate").value;
         const personalized = template
@@ -562,18 +1454,18 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           .replace(/\{category\}/g, lead.category || "business")
           .replace(/\{address\}/g, lead.address || "")
           .replace(/\{website\}/g, lead.website || "")
+          .replace(/\{instagram\}/g, lead.instagram || "")
+          .replace(/\{facebook\}/g, lead.facebook || "")
           .replace(/\{rating\}/g, lead.rating || "")
           .replace(/\{reviews\}/g, lead.reviews || "");
         const encodedMsg = encodeURIComponent(personalized);
         const mode = document.getElementById("launchMode").value;
         const targetPhone = lead.waPhone || `91${lead.phone}`;
 
-        // On mobile or when "app" is selected, launch WhatsApp app directly
         if (mode === "app" || isMobileDevice()) {
           return `whatsapp://send?phone=${targetPhone}&text=${encodedMsg}`;
-        } else {
-          return `https://web.whatsapp.com/send?phone=${targetPhone}&text=${encodedMsg}`;
         }
+        return `https://web.whatsapp.com/send?phone=${targetPhone}&text=${encodedMsg}`;
       }
 
       function renderTable() {
@@ -584,16 +1476,40 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           document.getElementById("phoneCol").value,
           10,
         );
-        const catIdx = parseInt(document.getElementById("categoryCol").value, 10);
-        const webIdx = parseInt(document.getElementById("websiteCol").value, 10);
-        const ratingIdx = parseInt(document.getElementById("ratingCol").value, 10);
-        const reviewsIdx = parseInt(document.getElementById("reviewsCol").value, 10);
-        const addrIdx = parseInt(document.getElementById("addressCol").value, 10);
-        const mapsIdx = parseInt(document.getElementById("mapsUrlCol").value, 10);
+        const catIdx = parseInt(
+          document.getElementById("categoryCol").value,
+          10,
+        );
+        const webIdx = parseInt(
+          document.getElementById("websiteCol").value,
+          10,
+        );
+        const ratingIdx = parseInt(
+          document.getElementById("ratingCol").value,
+          10,
+        );
+        const reviewsIdx = parseInt(
+          document.getElementById("reviewsCol").value,
+          10,
+        );
+        const addrIdx = parseInt(
+          document.getElementById("addressCol").value,
+          10,
+        );
+        const mapsIdx = parseInt(
+          document.getElementById("mapsUrlCol").value,
+          10,
+        );
 
         const onlyMobile = document.getElementById("onlyMobile").checked;
         const categoryFilter = document.getElementById("categoryFilter").value;
         const websiteFilter = document.getElementById("websiteFilter").value;
+        const maxReviewsEnabled =
+          document.getElementById("maxReviewsEnabled").checked;
+        const maxReviewsLimit = Math.max(
+          0,
+          parseInt(document.getElementById("maxReviewsLimit").value, 10) || 0,
+        );
         const sortOrder = document.getElementById("sortOrder").value;
         const searchQuery = document
           .getElementById("searchFilter")
@@ -606,6 +1522,7 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
         const seenPhones = new Set();
         const allLeads = [];
+        const categoryCounts = new Map();
 
         rawRows.forEach((row) => {
           const rawName = row[nameIdx] || "Business";
@@ -624,6 +1541,32 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
               ? `91${fallbackDigits}`
               : fallbackDigits;
 
+          const rawWebsiteCell = webIdx >= 0 ? (row[webIdx] || "").trim() : "";
+          const separated = classifyWebsiteField(rawWebsiteCell);
+
+          // Also support dedicated Instagram / Facebook CSV columns if present
+          const extraIg =
+            extraInstagramCol >= 0
+              ? normalizeExternalUrl(row[extraInstagramCol])
+              : "";
+          const extraFb =
+            extraFacebookCol >= 0
+              ? normalizeExternalUrl(row[extraFacebookCol])
+              : "";
+
+          const instagram = separated.instagram || extraIg;
+          const facebook = separated.facebook || extraFb;
+          const website = separated.website;
+
+          const category = catIdx >= 0 ? (row[catIdx] || "").trim() : "";
+          if (category) {
+            categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+          }
+
+          const reviewsStr =
+            reviewsIdx >= 0 ? (row[reviewsIdx] || "").trim() : "";
+          const reviewNum = parseReviewCount(reviewsStr);
+
           const displayName =
             customNames[finalPhone] || cleanBusinessName(rawName);
           const lead = {
@@ -631,10 +1574,13 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
             waPhone,
             displayPhone: cleanPhone ? `+91 ${cleanPhone}` : rawPhone.trim(),
             name: displayName,
-            category: catIdx >= 0 ? (row[catIdx] || "").trim() : "",
-            website: webIdx >= 0 ? (row[webIdx] || "").trim() : "",
+            category,
+            website,
+            instagram,
+            facebook,
             rating: ratingIdx >= 0 ? (row[ratingIdx] || "").trim() : "",
-            reviews: reviewsIdx >= 0 ? (row[reviewsIdx] || "").trim() : "",
+            reviews: reviewsStr,
+            reviewNum,
             address: addrIdx >= 0 ? (row[addrIdx] || "").trim() : "",
             mapsUrl: mapsIdx >= 0 ? (row[mapsIdx] || "").trim() : "",
           };
@@ -642,13 +1588,30 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           allLeads.push(lead);
         });
 
+        let hiddenByReviews = 0;
         let filteredLeads = allLeads.filter((lead) => {
+          if (
+            maxReviewsEnabled &&
+            lead.reviewNum !== null &&
+            lead.reviewNum > maxReviewsLimit
+          ) {
+            hiddenByReviews++;
+            return false;
+          }
           if (categoryFilter && lead.category !== categoryFilter) return false;
           if (websiteFilter === "has_website" && !lead.website) return false;
           if (websiteFilter === "no_website" && lead.website) return false;
+          if (websiteFilter === "has_instagram" && !lead.instagram) return false;
+          if (websiteFilter === "has_facebook" && !lead.facebook) return false;
+          if (
+            websiteFilter === "no_web_no_social" &&
+            (lead.website || lead.instagram || lead.facebook)
+          ) {
+            return false;
+          }
           if (searchQuery) {
             const hay =
-              `${lead.name} ${lead.category} ${lead.address} ${lead.displayPhone}`.toLowerCase();
+              `${lead.name} ${lead.category} ${lead.address} ${lead.displayPhone} ${lead.instagram} ${lead.facebook} ${lead.website}`.toLowerCase();
             if (!hay.includes(searchQuery)) return false;
           }
           return true;
@@ -656,27 +1619,29 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
         if (sortOrder === "reviews_desc") {
           filteredLeads.sort(
-            (a, b) =>
-              (parseInt(String(b.reviews).replace(/\D/g, ""), 10) || 0) -
-              (parseInt(String(a.reviews).replace(/\D/g, ""), 10) || 0),
+            (a, b) => (b.reviewNum ?? -1) - (a.reviewNum ?? -1),
           );
         } else if (sortOrder === "reviews_asc") {
           filteredLeads.sort(
             (a, b) =>
-              (parseInt(String(a.reviews).replace(/\D/g, ""), 10) || 0) -
-              (parseInt(String(b.reviews).replace(/\D/g, ""), 10) || 0),
+              (a.reviewNum ?? Number.MAX_SAFE_INTEGER) -
+              (b.reviewNum ?? Number.MAX_SAFE_INTEGER),
           );
         } else if (sortOrder === "rating_desc") {
           filteredLeads.sort(
             (a, b) =>
               (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0),
           );
+        } else if (sortOrder === "pending_first") {
+          filteredLeads.sort(
+            (a, b) => Number(!!sentPhones[a.phone]) - Number(!!sentPhones[b.phone]),
+          );
         }
 
         if (filteredLeads.length === 0) {
           tbody.innerHTML = `
             <tr>
-              <td colspan="8" class="py-10 text-center text-slate-500">
+              <td colspan="10" class="py-12 text-center text-slate-400">
                 No leads match the current filters.
               </td>
             </tr>`;
@@ -684,14 +1649,13 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
         const mode = document.getElementById("launchMode").value;
         const isAppLaunch = mode === "app" || isMobileDevice();
-        // On mobile or App mode, omitting target opens the native app in-place with ZERO browser tabs!
         const targetAttr = isAppLaunch ? "" : 'target="whatsapp_reused_tab"';
 
         filteredLeads.forEach((lead, idx) => {
           const isSent = !!sentPhones[lead.phone];
           const tr = document.createElement("tr");
           tr.id = `row-${lead.phone}`;
-          tr.className = `hover:bg-slate-800/40 transition ${isSent ? "sent-row" : ""}`;
+          tr.className = `hover:bg-violet-950/25 transition ${isSent ? "sent-row" : ""}`;
 
           const ratingHtml =
             lead.rating || lead.reviews
@@ -700,40 +1664,55 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
               : `<span class="text-slate-600 text-xs">—</span>`;
 
           const websiteHtml = lead.website
-            ? `<a href="${escapeHtml(lead.website)}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline text-xs truncate block max-w-[160px]" title="${escapeHtml(lead.website)}">${escapeHtml(lead.website.replace(/^https?:\/\/(www\.)?/i, ""))}</a>`
-            : `<span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-500">No Website</span>`;
+            ? `<a href="${escapeHtml(lead.website)}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:underline text-xs truncate block max-w-[140px]" title="${escapeHtml(lead.website)}">${escapeHtml(formatSocialLabel(lead.website, "website"))}</a>`
+            : `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#17122b] text-slate-400 border border-violet-950/80 whitespace-nowrap">No Website</span>`;
+
+          const igHtml = lead.instagram
+            ? `<a href="${escapeHtml(lead.instagram)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-pink-950/60 text-pink-300 border border-pink-800/50 hover:bg-pink-900/60 transition max-w-[150px] truncate" title="${escapeHtml(lead.instagram)}">${escapeHtml(formatSocialLabel(lead.instagram, "instagram"))}</a>`
+            : `<span class="text-slate-600 text-xs">—</span>`;
+
+          const fbHtml = lead.facebook
+            ? `<a href="${escapeHtml(lead.facebook)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-blue-950/60 text-blue-300 border border-blue-800/50 hover:bg-blue-900/60 transition max-w-[150px] truncate" title="${escapeHtml(lead.facebook)}">${escapeHtml(formatSocialLabel(lead.facebook, "facebook"))}</a>`
+            : `<span class="text-slate-600 text-xs">—</span>`;
 
           const mapsLinkHtml = lead.mapsUrl
-            ? `<a href="${escapeHtml(lead.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-emerald-400 hover:underline ml-1.5">Maps ↗</a>`
+            ? `<a href="${escapeHtml(lead.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-violet-400 hover:underline ml-1.5">Maps ↗</a>`
             : "";
 
           const addressHtml = lead.address
-            ? `<div class="text-[11px] text-slate-500 truncate max-w-xs mt-1" title="${escapeHtml(lead.address)}">${escapeHtml(lead.address)}${mapsLinkHtml}</div>`
+            ? `<div class="text-[11px] text-slate-500 truncate max-w-[230px] mt-1" title="${escapeHtml(lead.address)}">${escapeHtml(lead.address)}${mapsLinkHtml}</div>`
             : mapsLinkHtml
               ? `<div class="mt-1">${mapsLinkHtml}</div>`
               : "";
 
           tr.innerHTML = `
-        <td class="py-3 px-4 text-slate-500 font-mono text-xs">${idx + 1}</td>
+        <td class="py-3 px-4 text-slate-500 font-mono text-xs">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" class="row-select rounded accent-violet-500 cursor-pointer" data-row-phone="${escapeHtml(lead.phone)}" />
+            <span>${idx + 1}</span>
+          </div>
+        </td>
         <td class="py-3 px-4">
           <input type="text" value="${escapeHtml(lead.name)}"
             data-phone="${escapeHtml(lead.phone)}"
             oninput="updateRowLink('${escapeHtml(lead.phone)}', this.value)"
-            class="bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-sm text-white w-full max-w-xs focus:border-emerald-500 focus:outline-none" />
+            class="bg-[#090714] border border-violet-950/80 rounded-lg px-2.5 py-1 text-sm text-white w-full min-w-[180px] max-w-xs focus:border-violet-500 focus:outline-none" />
           ${addressHtml}
         </td>
         <td class="py-3 px-4">
           ${
             lead.category
-              ? `<span class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(lead.category)}</span>`
+              ? `<span class="text-xs px-2.5 py-0.5 rounded-md bg-[#17122b] text-violet-200 border border-violet-900/50 whitespace-nowrap">${escapeHtml(lead.category)}</span>`
               : `<span class="text-slate-600 text-xs">—</span>`
           }
         </td>
         <td class="py-3 px-4 whitespace-nowrap">${ratingHtml}</td>
         <td class="py-3 px-4">${websiteHtml}</td>
-        <td class="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">${escapeHtml(lead.displayPhone)}</td>
-        <td class="py-3 px-4">
-          <span id="badge-${escapeHtml(lead.phone)}" class="text-xs px-2 py-0.5 rounded-full font-medium ${isSent ? "bg-emerald-950 text-emerald-400 border border-emerald-800" : "bg-slate-800 text-slate-400"}">
+        <td class="py-3 px-4 whitespace-nowrap">${igHtml}</td>
+        <td class="py-3 px-4 whitespace-nowrap">${fbHtml}</td>
+        <td class="py-3 px-4 font-mono text-slate-300 text-xs whitespace-nowrap">${escapeHtml(lead.displayPhone)}</td>
+        <td class="py-3 px-4 whitespace-nowrap">
+          <span id="badge-${escapeHtml(lead.phone)}" class="text-xs px-2.5 py-0.5 rounded-full font-medium ${isSent ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800/60" : "bg-[#17122b] text-slate-400 border border-violet-950"}">
             ${isSent ? "Clicked ✓" : "Pending"}
           </span>
         </td>
@@ -742,7 +1721,7 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
              href="${buildWhatsAppUrl(lead)}"
              ${targetAttr}
              onclick="markAsSent('${escapeHtml(lead.phone)}')"
-             class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg font-semibold text-xs transition ${isSent ? "bg-slate-800 text-slate-400 hover:bg-slate-700" : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"}">
+             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition ${isSent ? "bg-[#1a1530] text-slate-300 hover:bg-[#251e42] border border-violet-900/50" : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-950/60"}">
             <span>${isSent ? "Send Again" : "Send WhatsApp"}</span>
             <span>➔</span>
           </a>
@@ -754,10 +1733,44 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         const sentTotal = Object.keys(sentPhones).filter((p) =>
           seenPhones.has(p),
         ).length;
-        document.getElementById("statsText").textContent =
-          filteredLeads.length === allLeads.length
-            ? `${allLeads.length} valid leads (${sentTotal} sent)`
-            : `Showing ${filteredLeads.length} of ${allLeads.length} leads (${sentTotal} sent)`;
+
+        const navBadge = document.getElementById("navLeadCount");
+        navBadge.textContent = filteredLeads.length;
+        navBadge.classList.remove("hidden");
+
+        document.getElementById("selectAllRows").checked = false;
+
+        const parts = [];
+        if (filteredLeads.length === allLeads.length) {
+          parts.push(`${allLeads.length} valid leads`);
+        } else {
+          parts.push(
+            `Showing ${filteredLeads.length} of ${allLeads.length} leads`,
+          );
+        }
+        if (hiddenByReviews > 0) {
+          parts.push(
+            `${hiddenByReviews} hidden > ${maxReviewsLimit} reviews`,
+          );
+        }
+        parts.push(`${sentTotal} sent`);
+        document.getElementById("statsText").textContent = parts.join(" · ");
+
+        lastAnalytics = {
+          totalValid: allLeads.length,
+          sentCount: sentTotal,
+          noWebsite: allLeads.filter((l) => !l.website).length,
+          instagram: allLeads.filter((l) => Boolean(l.instagram)).length,
+          facebook: allLeads.filter((l) => Boolean(l.facebook)).length,
+          hiddenByReviews,
+          categories: categoryCounts,
+        };
+      }
+
+      function toggleAllRows(checked) {
+        document.querySelectorAll(".row-select").forEach((cb) => {
+          cb.checked = checked;
+        });
       }
 
       function refreshAllWhatsAppLinks() {
@@ -794,35 +1807,158 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         if (badge) {
           badge.textContent = "Clicked ✓";
           badge.className =
-            "text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-950 text-emerald-400 border border-emerald-800";
+            "text-xs px-2.5 py-0.5 rounded-full font-medium bg-emerald-950/80 text-emerald-400 border border-emerald-800/60";
         }
         if (btn) {
           btn.className =
-            "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg font-semibold text-xs transition bg-slate-800 text-slate-400 hover:bg-slate-700";
+            "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition bg-[#1a1530] text-slate-300 hover:bg-[#251e42] border border-violet-900/50";
           btn.querySelector("span").textContent = "Send Again";
         }
 
-        // Start a 35-second visual anti-ban cooldown in the stats bar
-        let sec = 35;
+        let sec = Math.max(5, parseInt(savedSettings.cooldownSec, 10) || 35);
         clearInterval(cooldownTimer);
+        const pill = document.getElementById("cooldownPill");
+        const pillText = document.getElementById("cooldownPillText");
+        pill.classList.remove("hidden");
+        pill.classList.add("inline-flex");
+
         cooldownTimer = setInterval(() => {
           const stats = document.getElementById("statsText");
           if (sec > 0) {
-            stats.textContent = `⏳ Wait ${sec}s before next send (Anti-Ban Safe Pace)`;
+            const msg = `Wait ${sec}s before next send`;
+            pillText.textContent = msg;
+            stats.textContent = `⏳ ${msg} (Anti-Ban Safe Pace)`;
             stats.className = "text-amber-400 font-semibold";
             sec--;
           } else {
             clearInterval(cooldownTimer);
+            pill.classList.add("hidden");
+            pill.classList.remove("inline-flex");
             stats.className = "";
             renderTable();
           }
         }, 1000);
       }
 
+      function renderAnalytics() {
+        document.getElementById("statTotalValid").textContent =
+          lastAnalytics.totalValid;
+        document.getElementById("statSentCount").textContent =
+          lastAnalytics.sentCount;
+        document.getElementById("statNoWebsite").textContent =
+          lastAnalytics.noWebsite;
+        document.getElementById("statInstagram").textContent =
+          lastAnalytics.instagram;
+        document.getElementById("statFacebook").textContent =
+          lastAnalytics.facebook;
+        document.getElementById("statFilteredReviews").textContent =
+          lastAnalytics.hiddenByReviews;
+
+        const container = document.getElementById("categoryBreakdown");
+        if (lastAnalytics.categories.size === 0) {
+          container.innerHTML =
+            '<div class="text-slate-500">Upload a CSV in Outreach to see category breakdown.</div>';
+          return;
+        }
+
+        const sorted = Array.from(lastAnalytics.categories.entries()).sort(
+          (a, b) => b[1] - a[1],
+        );
+        container.innerHTML = sorted
+          .map(
+            ([cat, count]) => `
+            <div class="flex items-center justify-between bg-[#090714] border border-violet-950/70 rounded-xl px-3.5 py-2.5">
+              <span class="truncate pr-2 text-slate-200">${escapeHtml(cat)}</span>
+              <span class="font-mono text-violet-300 font-semibold">${count}</span>
+            </div>`,
+          )
+          .join("");
+      }
+
+      function renderTemplates() {
+        const list = document.getElementById("templatesList");
+        if (savedTemplates.length === 0) {
+          list.innerHTML =
+            '<div class="text-xs text-slate-400">No templates saved yet.</div>';
+          return;
+        }
+        list.innerHTML = savedTemplates
+          .map(
+            (tpl) => `
+            <div class="bg-[#090714] border border-violet-900/50 rounded-xl p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div class="text-sm font-semibold text-white mb-1.5">${escapeHtml(tpl.title)}</div>
+                <pre class="text-xs text-slate-400 whitespace-pre-wrap font-sans max-h-36 overflow-y-auto">${escapeHtml(tpl.body)}</pre>
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-violet-950/60">
+                <button type="button" onclick="deleteTemplate('${escapeHtml(tpl.id)}')" class="text-xs text-rose-400 hover:underline px-2 py-1">Delete</button>
+                <button type="button" onclick="useTemplate('${escapeHtml(tpl.id)}')" class="text-xs px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold transition">Use in Outreach</button>
+              </div>
+            </div>`,
+          )
+          .join("");
+      }
+
+      function saveCurrentAsTemplate() {
+        const title = prompt("Name this message template:");
+        if (!title || !title.trim()) return;
+        const body = document.getElementById("msgTemplate").value;
+        savedTemplates.unshift({
+          id: `tpl_${Date.now()}`,
+          title: title.trim(),
+          body,
+        });
+        localStorage.setItem("bb_templates", JSON.stringify(savedTemplates));
+        renderTemplates();
+        alert("Template saved!");
+      }
+
+      function useTemplate(id) {
+        const tpl = savedTemplates.find((t) => t.id === id);
+        if (!tpl) return;
+        document.getElementById("msgTemplate").value = tpl.body;
+        refreshAllWhatsAppLinks();
+        switchView("outreach");
+      }
+
+      function deleteTemplate(id) {
+        savedTemplates = savedTemplates.filter((t) => t.id !== id);
+        localStorage.setItem("bb_templates", JSON.stringify(savedTemplates));
+        renderTemplates();
+      }
+
+      function saveSettings() {
+        savedSettings = {
+          workspace:
+            document.getElementById("settingWorkspace").value.trim() ||
+            "Bigri Batta",
+          name:
+            document.getElementById("settingName").value.trim() || "Siddharth",
+          email:
+            document.getElementById("settingEmail").value.trim() ||
+            "siddharth@bigri-batta.com",
+          cooldownSec: Math.max(
+            5,
+            parseInt(document.getElementById("settingCooldown").value, 10) || 35,
+          ),
+        };
+        localStorage.setItem("bb_settings", JSON.stringify(savedSettings));
+        applySettingsToUi();
+        alert("Settings saved.");
+      }
+
       function clearSentHistory() {
         if (confirm('Clear all "Clicked/Sent" status markers?')) {
           sentPhones = {};
           localStorage.removeItem("wa_sent_phones");
+          renderTable();
+        }
+      }
+
+      function clearCustomNames() {
+        if (confirm("Reset all manually edited business names?")) {
+          customNames = {};
+          localStorage.removeItem("wa_custom_names");
           renderTable();
         }
       }
