@@ -43,8 +43,14 @@
         color: #ffffff;
         box-shadow: 0 8px 20px -6px rgba(124, 58, 237, 0.55);
       }
+      .mobile-nav-active {
+        color: #a78bfa;
+      }
+      .mobile-nav-active .mobile-nav-bar {
+        opacity: 1;
+      }
       .sent-row {
-        opacity: 0.48;
+        opacity: 0.52;
       }
       ::-webkit-scrollbar {
         width: 7px;
@@ -64,45 +70,40 @@
   </head>
   <body class="text-slate-100 min-h-screen antialiased">
     <div class="min-h-screen flex flex-col lg:flex-row">
-      <!-- Left Sidebar -->
+      <!-- Desktop Left Sidebar (lg and up) -->
       <aside
-        class="sidebar-glow lg:w-64 w-full border-b lg:border-b-0 lg:border-r border-violet-950/70 flex flex-col justify-between shrink-0"
+        class="hidden lg:flex sidebar-glow w-64 border-r border-violet-950/70 flex-col justify-between shrink-0 sticky top-0 h-screen"
       >
         <div class="p-5 space-y-6">
           <!-- Brand Logo -->
-          <div class="flex items-center justify-between gap-3">
+          <div class="px-1 pt-1">
             <a
               href="#"
               onclick="switchView('outreach'); return false;"
-              class="flex items-center gap-2.5 focus:outline-none"
+              class="inline-flex items-center focus:outline-none"
             >
               <img
                 src="./logo.png"
                 alt="Bigri Batta"
-                class="h-9 w-auto object-contain select-none"
-                onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
+                class="w-52 h-auto object-contain select-none"
+                onerror="this.style.display='none'; document.getElementById('logoFallbackDesktop').classList.remove('hidden');"
               />
               <span
-                id="logoFallback"
-                class="hidden text-xl font-extrabold tracking-tight text-white"
+                id="logoFallbackDesktop"
+                class="hidden text-2xl font-extrabold tracking-tight text-white"
               >
                 Bigri <span class="text-violet-400">Batta</span>
               </span>
             </a>
-            <span
-              class="lg:hidden text-[11px] px-2 py-0.5 rounded-full bg-violet-950/80 text-violet-300 border border-violet-800/60"
-            >
-              Outreach
-            </span>
           </div>
 
           <!-- Sidebar Navigation -->
-          <nav class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 text-sm">
+          <nav class="space-y-1.5 text-sm">
             <button
               type="button"
               data-nav="outreach"
               onclick="switchView('outreach')"
-              class="nav-btn nav-active flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+              class="nav-btn nav-active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
             >
               <svg
                 class="w-4 h-4 shrink-0"
@@ -124,7 +125,7 @@
               type="button"
               data-nav="leads"
               onclick="switchView('leads')"
-              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+              class="nav-btn w-full text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
             >
               <span class="flex items-center gap-3">
                 <svg
@@ -154,7 +155,7 @@
               type="button"
               data-nav="analytics"
               onclick="switchView('analytics')"
-              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+              class="nav-btn w-full text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
             >
               <svg
                 class="w-4 h-4 shrink-0"
@@ -176,7 +177,7 @@
               type="button"
               data-nav="templates"
               onclick="switchView('templates')"
-              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+              class="nav-btn w-full text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
             >
               <svg
                 class="w-4 h-4 shrink-0"
@@ -198,7 +199,7 @@
               type="button"
               data-nav="settings"
               onclick="switchView('settings')"
-              class="nav-btn text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
+              class="nav-btn w-full text-slate-400 hover:text-white hover:bg-violet-950/40 flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium transition text-left"
             >
               <svg
                 class="w-4 h-4 shrink-0"
@@ -224,9 +225,7 @@
         </div>
 
         <!-- Bottom Profile Card -->
-        <div
-          class="hidden lg:block p-4 border-t border-violet-950/70 bg-black/20"
-        >
+        <div class="p-4 border-t border-violet-950/70 bg-black/20">
           <button
             type="button"
             onclick="switchView('settings')"
@@ -271,9 +270,72 @@
 
       <!-- Main Workspace -->
       <div class="flex-1 flex flex-col min-w-0">
-        <!-- Top Header Bar -->
+        <!-- Mobile / Tablet Top Bar (< lg) -->
         <header
-          class="border-b border-violet-950/70 bg-[#0a0817]/90 backdrop-blur px-6 py-3.5 flex flex-wrap items-center justify-between gap-4"
+          class="lg:hidden sticky top-0 z-30 border-b border-violet-950/70 bg-[#0a0817]/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3"
+        >
+          <a
+            href="#"
+            onclick="switchView('outreach'); return false;"
+            class="inline-flex items-center focus:outline-none"
+          >
+            <img
+              src="./logo.png"
+              alt="Bigri Batta"
+              class="h-10 sm:h-11 max-w-[200px] w-auto object-contain select-none"
+              onerror="this.style.display='none'; document.getElementById('logoFallbackMobile').classList.remove('hidden');"
+            />
+            <span
+              id="logoFallbackMobile"
+              class="hidden text-xl font-extrabold tracking-tight text-white"
+            >
+              Bigri <span class="text-violet-400">Batta</span>
+            </span>
+          </a>
+
+          <div class="flex items-center gap-2.5">
+            <div
+              id="cooldownPillMobile"
+              class="hidden items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-amber-950/80 border border-amber-700/60 text-amber-300 font-medium"
+            >
+              <span
+                class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"
+              ></span>
+              <span id="cooldownPillMobileText">35s</span>
+            </div>
+
+            <button
+              type="button"
+              onclick="switchView('settings')"
+              class="flex items-center gap-1.5 p-1 pr-2 rounded-full hover:bg-violet-950/50 transition"
+              title="Profile & Settings"
+            >
+              <div
+                id="profileAvatarMobile"
+                class="w-9 h-9 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center font-bold text-sm text-white shadow-md shadow-violet-950/60"
+              >
+                S
+              </div>
+              <svg
+                class="w-3.5 h-3.5 text-slate-400"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Desktop Top Header Bar (lg and up) -->
+        <header
+          class="hidden lg:flex border-b border-violet-950/70 bg-[#0a0817]/90 backdrop-blur px-6 py-3.5 items-center justify-between gap-4"
         >
           <div class="relative flex-1 max-w-md min-w-[220px]">
             <svg
@@ -309,7 +371,9 @@
               id="cooldownPill"
               class="hidden items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-amber-950/70 border border-amber-700/60 text-amber-300 font-medium"
             >
-              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span
+                class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"
+              ></span>
               <span id="cooldownPillText">Wait 35s</span>
             </div>
 
@@ -358,95 +422,143 @@
         </header>
 
         <!-- Content Area -->
-        <main class="flex-1 p-5 lg:p-6 space-y-5 max-w-[1600px] w-full mx-auto">
+        <main
+          class="flex-1 px-4 pt-4 pb-24 sm:px-5 lg:p-6 space-y-4 lg:space-y-5 max-w-[1600px] w-full mx-auto"
+        >
           <!-- Page Title + Launch Mode -->
-          <div
-            class="flex flex-col md:flex-row md:items-center justify-between gap-4"
-          >
-            <div>
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
               <h1
                 id="pageTitle"
-                class="text-2xl font-bold text-white tracking-tight"
+                class="text-xl sm:text-2xl font-bold text-white tracking-tight"
               >
                 CSV WhatsApp Outreach Launcher
               </h1>
-              <p id="pageSubtitle" class="text-sm text-slate-400 mt-0.5">
-                Upload your Google Maps CSV, separate Instagram &amp; Facebook
-                profiles automatically, filter leads, and send safely.
+              <p
+                id="pageSubtitle"
+                class="text-xs sm:text-sm text-slate-400 mt-0.5 leading-relaxed"
+              >
+                Upload your leads, separate Instagram &amp; Facebook profiles,
+                filter reviews, and start reaching out.
               </p>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <label class="text-xs font-medium text-slate-400"
+
+            <div class="flex items-center gap-2 shrink-0">
+              <label class="hidden md:inline text-xs font-medium text-slate-400"
                 >Open links in:</label
               >
               <select
                 id="launchMode"
-                class="bg-[#130f26] border border-violet-900/60 text-sm rounded-xl px-3 py-2 text-white focus:outline-none focus:border-violet-500"
+                class="bg-[#130f26] border border-violet-800/60 text-xs sm:text-sm rounded-full md:rounded-xl px-3 py-2 text-white focus:outline-none focus:border-violet-500 max-w-[155px] sm:max-w-none"
               >
-                <option value="app">
-                  WhatsApp App (Mobile / Desktop - Direct App Launch)
-                </option>
-                <option value="web">WhatsApp Web (Browser Tab)</option>
+                <option value="app">WhatsApp App</option>
+                <option value="web">WhatsApp Web</option>
               </select>
             </div>
           </div>
 
           <!-- OUTREACH / LEADS MAIN VIEW -->
-          <div id="view-outreach" class="space-y-5">
+          <div id="view-outreach" class="space-y-4 lg:space-y-5">
             <!-- Top Cards: CSV Upload + Message Template -->
             <div
               id="setupCardsSection"
-              class="grid grid-cols-1 xl:grid-cols-12 gap-5"
+              class="grid grid-cols-1 xl:grid-cols-12 gap-4 lg:gap-5"
             >
               <!-- Card 1: CSV Upload & Column Mapping -->
-              <div class="xl:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+              <div class="xl:col-span-5 glass-card rounded-2xl p-4 sm:p-5 space-y-4">
                 <div class="flex items-center gap-2.5">
                   <span
                     class="w-6 h-6 rounded-full bg-violet-600 text-white text-xs font-bold flex items-center justify-center shrink-0"
                     >1</span
                   >
                   <h2
-                    class="text-xs font-bold uppercase tracking-wider text-violet-300"
+                    class="text-xs sm:text-sm font-bold tracking-wide text-slate-100 uppercase"
                   >
                     Upload CSV &amp; Map Columns
                   </h2>
                 </div>
 
-                <!-- Custom File Input Bar -->
+                <!-- Drag & Drop / Choose File Zone -->
                 <div
-                  class="flex items-center gap-3 bg-[#090714] border border-violet-900/50 rounded-xl p-1.5"
+                  id="dropZone"
+                  class="border border-dashed border-violet-700/60 hover:border-violet-500 bg-[#090714]/70 rounded-2xl p-5 flex flex-col items-center justify-center text-center gap-2.5 transition"
                 >
+                  <svg
+                    class="w-8 h-8 text-violet-400"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M12 12v7m0-7l-3 3m3-3l3 3"
+                    />
+                  </svg>
                   <label
                     for="csvFile"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-semibold cursor-pointer transition shrink-0 shadow-md shadow-violet-950/60"
+                    class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold cursor-pointer transition shadow-lg shadow-violet-950/60"
                   >
-                    <svg
-                      class="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                      />
-                    </svg>
-                    <span>Choose File</span>
+                    Choose File
                   </label>
                   <input type="file" id="csvFile" accept=".csv" class="hidden" />
-                  <span
-                    id="fileNameDisplay"
-                    class="text-xs text-slate-300 truncate pr-2"
+                  <p class="text-[11px] text-slate-400">
+                    or drag and drop your CSV file here
+                  </p>
+                </div>
+
+                <!-- Loaded File Chip -->
+                <div
+                  id="filePreviewCard"
+                  class="hidden items-center justify-between gap-3 bg-[#090714] border border-violet-900/60 rounded-xl px-3 py-2.5"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div
+                      class="w-8 h-8 rounded-lg bg-violet-950/80 border border-violet-800/50 flex items-center justify-center text-violet-300 shrink-0"
+                    >
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        />
+                      </svg>
+                    </div>
+                    <div class="min-w-0">
+                      <div
+                        id="fileNameDisplay"
+                        class="text-xs font-medium text-white truncate"
+                      >
+                        leads.csv
+                      </div>
+                      <div
+                        id="fileSizeDisplay"
+                        class="text-[11px] text-slate-400"
+                      >
+                        0 KB
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="clearLoadedCsv()"
+                    title="Remove CSV"
+                    class="w-7 h-7 rounded-full bg-[#17122b] hover:bg-rose-950/80 text-slate-400 hover:text-rose-300 flex items-center justify-center transition shrink-0"
                   >
-                    No CSV file selected
-                  </span>
+                    ✕
+                  </button>
                 </div>
 
                 <div
                   id="columnSelectors"
-                  class="grid grid-cols-2 gap-3 hidden"
+                  class="grid grid-cols-1 sm:grid-cols-2 gap-3 hidden"
                 >
                   <div>
                     <label class="block text-[11px] text-slate-400 mb-1"
@@ -566,75 +678,84 @@
 
               <!-- Card 2: Message Template -->
               <div
-                class="xl:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-between space-y-3"
+                class="xl:col-span-7 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3"
               >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2.5">
-                    <span
-                      class="w-6 h-6 rounded-full bg-violet-600 text-white text-xs font-bold flex items-center justify-center shrink-0"
-                      >2</span
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <span
+                        class="w-6 h-6 rounded-full bg-violet-600 text-white text-xs font-bold flex items-center justify-center shrink-0"
+                        >2</span
+                      >
+                      <h2
+                        class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-100"
+                      >
+                        Message Template
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onclick="saveCurrentAsTemplate()"
+                      class="text-[11px] text-violet-300 hover:text-violet-200 font-medium hover:underline shrink-0"
                     >
-                    <h2
-                      class="text-xs font-bold uppercase tracking-wider text-violet-300"
-                    >
-                      Message Template
-                    </h2>
+                      + Save Template
+                    </button>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1 text-[11px]">
-                    <span class="text-slate-400 mr-1">Insert:</span>
+
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <button
                       type="button"
                       onclick="insertPlaceholder('{name}')"
-                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {name}
                     </button>
                     <button
                       type="button"
                       onclick="insertPlaceholder('{category}')"
-                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {category}
                     </button>
                     <button
                       type="button"
                       onclick="insertPlaceholder('{rating}')"
-                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {rating}
                     </button>
                     <button
                       type="button"
                       onclick="insertPlaceholder('{reviews}')"
-                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {reviews}
                     </button>
                     <button
                       type="button"
                       onclick="insertPlaceholder('{website}')"
-                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {website}
                     </button>
                     <button
                       type="button"
                       onclick="insertPlaceholder('{instagram}')"
-                      class="bg-[#1b1536] hover:bg-pink-900/50 border border-pink-900/60 text-pink-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-pink-900/50 border border-pink-900/60 text-pink-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {instagram}
                     </button>
                     <button
                       type="button"
                       onclick="insertPlaceholder('{facebook}')"
-                      class="bg-[#1b1536] hover:bg-blue-900/50 border border-blue-900/60 text-blue-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-blue-900/50 border border-blue-900/60 text-blue-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {facebook}
                     </button>
                     <button
                       type="button"
                       onclick="insertPlaceholder('{address}')"
-                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-0.5 rounded-md font-mono transition"
+                      class="bg-[#1b1536] hover:bg-violet-800/60 border border-violet-900/60 text-violet-300 px-2 py-1 rounded-md font-mono transition"
                     >
                       {address}
                     </button>
@@ -643,7 +764,7 @@
 
                 <textarea
                   id="msgTemplate"
-                  rows="8"
+                  rows="7"
                   class="w-full flex-1 bg-[#090714] border border-violet-900/60 rounded-xl p-3.5 text-sm text-slate-100 focus:outline-none focus:border-violet-500 leading-relaxed resize-y"
                 >Hi {name} team! 👋
 
@@ -653,20 +774,9 @@ Before our public launch, I’m giving 3 local cafes full access completely FREE
 
 Would you be open to claiming one of the 3 free beta spots this week? Just reply "DEMO" and I’ll send over a quick 30-second video preview of how the billing screen works!</textarea>
 
-                <div
-                  class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"
-                >
-                  <span>
-                    Links update live as you edit the template or any business
-                    name.
-                  </span>
-                  <button
-                    type="button"
-                    onclick="saveCurrentAsTemplate()"
-                    class="text-violet-300 hover:text-violet-200 font-medium hover:underline"
-                  >
-                    + Save to Templates
-                  </button>
+                <div class="text-[11px] text-slate-400">
+                  Links update live as you edit the template or any business
+                  name.
                 </div>
               </div>
             </div>
@@ -674,103 +784,159 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
             <!-- Filters Bar -->
             <div
               id="filtersBar"
-              class="glass-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 hidden"
+              class="glass-card rounded-2xl p-4 space-y-3 hidden"
             >
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1"
-                  >Filter by Type / Category</label
-                >
-                <select
-                  id="categoryFilter"
-                  onchange="renderTable()"
-                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
-                >
-                  <option value="">All Categories</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1"
-                  >Website &amp; Socials</label
-                >
-                <select
-                  id="websiteFilter"
-                  onchange="renderTable()"
-                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
-                >
-                  <option value="all">All Leads</option>
-                  <option value="no_website">No Real Website</option>
-                  <option value="has_website">Has Real Website</option>
-                  <option value="has_instagram">Has Instagram</option>
-                  <option value="has_facebook">Has Facebook</option>
-                  <option value="no_web_no_social">
-                    No Website &amp; No Socials
-                  </option>
-                </select>
-              </div>
-
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1"
-                  >Max Reviews Filter</label
-                >
-                <div
-                  class="flex items-center gap-2 bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-1.5"
-                >
-                  <input
-                    type="checkbox"
-                    id="maxReviewsEnabled"
-                    checked
-                    onchange="renderTable()"
-                    class="rounded accent-violet-500 cursor-pointer"
-                  />
-                  <span class="text-xs text-slate-300 whitespace-nowrap"
-                    >Hide &gt;</span
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs font-semibold text-white">
+                  <svg
+                    class="w-4 h-4 text-violet-400"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
                   >
-                  <input
-                    type="number"
-                    id="maxReviewsLimit"
-                    value="200"
-                    min="0"
-                    step="10"
-                    oninput="renderTable()"
-                    class="w-full bg-[#130f26] border border-violet-900/60 rounded px-2 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-violet-500"
-                  />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+                    />
+                  </svg>
+                  <span>Filters</span>
                 </div>
+                <button
+                  type="button"
+                  onclick="resetFilters()"
+                  class="text-xs text-violet-400 hover:text-violet-300 font-medium hover:underline"
+                >
+                  Reset
+                </button>
               </div>
 
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1"
-                  >Sort By</label
-                >
-                <select
-                  id="sortOrder"
-                  onchange="renderTable()"
-                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
-                >
-                  <option value="default">CSV Order</option>
-                  <option value="reviews_asc">Fewest Reviews</option>
-                  <option value="reviews_desc">Most Reviews</option>
-                  <option value="rating_desc">Highest Rating</option>
-                  <option value="pending_first">Pending First</option>
-                </select>
-              </div>
+              <div
+                class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"
+              >
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1"
+                    >Type / Category</label
+                  >
+                  <select
+                    id="categoryFilter"
+                    onchange="renderTable()"
+                    class="w-full bg-[#090714] border border-violet-900/60 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                  >
+                    <option value="">All Categories</option>
+                  </select>
+                </div>
 
-              <div>
-                <label class="block text-[11px] text-slate-400 mb-1"
-                  >Search Leads</label
-                >
-                <input
-                  type="text"
-                  id="searchFilter"
-                  placeholder="Name, category, @ig, address..."
-                  oninput="syncSearchFromFilter(this.value)"
-                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"
-                />
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1"
+                    >Website &amp; Socials</label
+                  >
+                  <select
+                    id="websiteFilter"
+                    onchange="renderTable()"
+                    class="w-full bg-[#090714] border border-violet-900/60 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                  >
+                    <option value="all">All Leads</option>
+                    <option value="no_website">No Real Website</option>
+                    <option value="has_website">Has Real Website</option>
+                    <option value="has_instagram">Has Instagram</option>
+                    <option value="has_facebook">Has Facebook</option>
+                    <option value="no_web_no_social">
+                      No Website &amp; No Socials
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1"
+                    >Sort By</label
+                  >
+                  <select
+                    id="sortOrder"
+                    onchange="renderTable()"
+                    class="w-full bg-[#090714] border border-violet-900/60 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-violet-500"
+                  >
+                    <option value="default">CSV Order</option>
+                    <option value="reviews_asc">Fewest Reviews</option>
+                    <option value="reviews_desc">Most Reviews</option>
+                    <option value="rating_desc">Highest Rating</option>
+                    <option value="pending_first">Pending First</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1"
+                    >Max Reviews</label
+                  >
+                  <div
+                    class="flex items-center gap-1.5 bg-[#090714] border border-violet-900/60 rounded-xl px-2.5 py-1.5"
+                  >
+                    <input
+                      type="checkbox"
+                      id="maxReviewsEnabled"
+                      checked
+                      onchange="renderTable()"
+                      class="rounded accent-violet-500 cursor-pointer shrink-0"
+                    />
+                    <span class="text-[11px] text-slate-300 shrink-0"
+                      >Hide &gt;</span
+                    >
+                    <input
+                      type="number"
+                      id="maxReviewsLimit"
+                      value="200"
+                      min="0"
+                      step="10"
+                      oninput="renderTable()"
+                      class="w-full min-w-0 bg-[#130f26] border border-violet-900/60 rounded px-1.5 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+
+                <div class="col-span-2 sm:col-span-2 lg:col-span-1">
+                  <label class="block text-[11px] text-slate-400 mb-1"
+                    >Search Leads</label
+                  >
+                  <div class="relative">
+                    <svg
+                      class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle cx="11" cy="11" r="8" />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M21 21l-4.35-4.35"
+                      />
+                    </svg>
+                    <input
+                      type="text"
+                      id="searchFilter"
+                      placeholder="Search leads..."
+                      oninput="syncSearchFromFilter(this.value)"
+                      class="w-full bg-[#090714] border border-violet-900/60 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- Leads Table -->
-            <div class="glass-card rounded-2xl overflow-hidden">
+            <!-- Mobile Leads Card List (< md) -->
+            <div id="mobileLeadsList" class="md:hidden space-y-3">
+              <div
+                class="glass-card rounded-2xl p-8 text-center text-xs text-slate-400"
+              >
+                Upload a Google Maps CSV above to separate Website, Instagram,
+                and Facebook leads and start sending.
+              </div>
+            </div>
+
+            <!-- Desktop / Tablet Leads Table (md and up) -->
+            <div class="hidden md:block glass-card rounded-2xl overflow-hidden">
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                   <thead>
@@ -821,7 +987,7 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
           <!-- ANALYTICS VIEW -->
           <div id="view-analytics" class="hidden space-y-5">
-            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
               <div class="glass-card rounded-2xl p-4">
                 <div class="text-xs text-slate-400">Valid Mobile Leads</div>
                 <div
@@ -895,7 +1061,7 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
           <!-- TEMPLATES VIEW -->
           <div id="view-templates" class="hidden space-y-5">
-            <div class="glass-card rounded-2xl p-5 space-y-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="text-base font-semibold text-white">
@@ -923,7 +1089,7 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
           <!-- SETTINGS VIEW -->
           <div id="view-settings" class="hidden space-y-5">
-            <div class="glass-card rounded-2xl p-5 max-w-2xl space-y-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 max-w-2xl space-y-4">
               <h3 class="text-base font-semibold text-white">
                 Workspace &amp; Outreach Settings
               </h3>
@@ -1002,10 +1168,146 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
       </div>
     </div>
 
+    <!-- Mobile Fixed Bottom Navigation Bar (< lg) -->
+    <nav
+      class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b0818]/95 backdrop-blur-lg border-t border-violet-950/80 px-2 pt-1.5 pb-2 grid grid-cols-5 gap-1 text-[11px]"
+    >
+      <button
+        type="button"
+        data-mobile-nav="outreach"
+        onclick="switchView('outreach')"
+        class="mobile-nav-btn mobile-nav-active relative flex flex-col items-center justify-center gap-1 py-1.5 rounded-lg transition"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+          />
+        </svg>
+        <span class="font-medium">Outreach</span>
+        <span
+          class="mobile-nav-bar opacity-0 absolute -bottom-1.5 w-10 h-0.5 rounded-full bg-violet-500 transition-opacity"
+        ></span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-nav="leads"
+        onclick="switchView('leads')"
+        class="mobile-nav-btn relative text-slate-400 flex flex-col items-center justify-center gap-1 py-1.5 rounded-lg transition"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 7a4 4 0 100 8 4 4 0 000-8zm14 14v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
+          />
+        </svg>
+        <span class="font-medium">Leads</span>
+        <span
+          class="mobile-nav-bar opacity-0 absolute -bottom-1.5 w-10 h-0.5 rounded-full bg-violet-500 transition-opacity"
+        ></span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-nav="analytics"
+        onclick="switchView('analytics')"
+        class="mobile-nav-btn relative text-slate-400 flex flex-col items-center justify-center gap-1 py-1.5 rounded-lg transition"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M18 20V10M12 20V4M6 20v-6"
+          />
+        </svg>
+        <span class="font-medium">Analytics</span>
+        <span
+          class="mobile-nav-bar opacity-0 absolute -bottom-1.5 w-10 h-0.5 rounded-full bg-violet-500 transition-opacity"
+        ></span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-nav="templates"
+        onclick="switchView('templates')"
+        class="mobile-nav-btn relative text-slate-400 flex flex-col items-center justify-center gap-1 py-1.5 rounded-lg transition"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+          />
+        </svg>
+        <span class="font-medium">Templates</span>
+        <span
+          class="mobile-nav-bar opacity-0 absolute -bottom-1.5 w-10 h-0.5 rounded-full bg-violet-500 transition-opacity"
+        ></span>
+      </button>
+
+      <button
+        type="button"
+        data-mobile-nav="settings"
+        onclick="switchView('settings')"
+        class="mobile-nav-btn relative text-slate-400 flex flex-col items-center justify-center gap-1 py-1.5 rounded-lg transition"
+      >
+        <svg
+          class="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 15a3 3 0 100-6 3 3 0 000 6z"
+          />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"
+          />
+        </svg>
+        <span class="font-medium">Settings</span>
+        <span
+          class="mobile-nav-bar opacity-0 absolute -bottom-1.5 w-10 h-0.5 rounded-full bg-violet-500 transition-opacity"
+        ></span>
+      </button>
+    </nav>
+
     <script>
       let rawRows = [];
       let headers = [];
       let leadsByPhone = {};
+      let expandedMobilePhones = new Set();
       let lastAnalytics = {
         totalValid: 0,
         sentCount: 0,
@@ -1054,18 +1356,18 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
       savedSettings = { ...defaultSettings, ...savedSettings };
 
       function applySettingsToUi() {
+        const initial = (savedSettings.name || "B")
+          .trim()
+          .charAt(0)
+          .toUpperCase();
         document.getElementById("workspaceDisplay").textContent =
           savedSettings.workspace;
         document.getElementById("profileNameDisplay").textContent =
           savedSettings.name;
         document.getElementById("profileEmailDisplay").textContent =
           savedSettings.email;
-        document.getElementById("profileAvatar").textContent = (
-          savedSettings.name || "B"
-        )
-          .trim()
-          .charAt(0)
-          .toUpperCase();
+        document.getElementById("profileAvatar").textContent = initial;
+        document.getElementById("profileAvatarMobile").textContent = initial;
 
         document.getElementById("settingWorkspace").value =
           savedSettings.workspace;
@@ -1134,21 +1436,27 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           btn.classList.toggle("text-slate-400", !active);
         });
 
+        document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
+          const active = btn.getAttribute("data-mobile-nav") === view;
+          btn.classList.toggle("mobile-nav-active", active);
+          btn.classList.toggle("text-slate-400", !active);
+        });
+
         const titles = {
           outreach: [
-            "CSV WhatsApp Outreach Launcher",
-            "Upload your Google Maps CSV, separate Instagram & Facebook profiles automatically, filter leads, and send safely.",
+            "Outreach",
+            "Upload your leads, separate Instagram & Facebook profiles, filter reviews, and start reaching out.",
           ],
           leads: [
-            "Leads Pipeline",
+            "Leads",
             "Filter by category, website/social status, and review count to focus your WhatsApp outreach.",
           ],
           analytics: [
-            "Lead Analytics",
+            "Analytics",
             "Live breakdown of your uploaded CSV, social channels, review filter, and send progress.",
           ],
           templates: [
-            "Message Templates",
+            "Templates",
             "Save and switch between outreach templates with {name}, {category}, {instagram}, and {facebook} tags.",
           ],
           settings: [
@@ -1170,16 +1478,22 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
       }
 
       function syncSearchFromFilter(val) {
-        document.getElementById("globalSearch").value = val;
+        const topEl = document.getElementById("globalSearch");
+        if (topEl) topEl.value = val;
         renderTable();
       }
 
       document.addEventListener("keydown", (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
           e.preventDefault();
-          const el = document.getElementById("globalSearch");
-          el.focus();
-          el.select();
+          const topEl = document.getElementById("globalSearch");
+          const filterEl = document.getElementById("searchFilter");
+          const target =
+            topEl && topEl.offsetParent !== null ? topEl : filterEl;
+          if (target) {
+            target.focus();
+            target.select();
+          }
         }
       });
 
@@ -1276,6 +1590,14 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         return { website: url, instagram: "", facebook: "" };
       }
 
+      function formatBytes(bytes) {
+        if (!bytes) return "0 KB";
+        if (bytes < 1024 * 1024) {
+          return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        }
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
       const OPTIONAL_COL_IDS = [
         "categoryCol",
         "websiteCol",
@@ -1288,110 +1610,165 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
       let extraInstagramCol = -1;
       let extraFacebookCol = -1;
 
+      function handleCsvFile(file) {
+        if (!file) return;
+
+        document.getElementById("fileNameDisplay").textContent = file.name;
+        document.getElementById("fileSizeDisplay").textContent = formatBytes(
+          file.size,
+        );
+        const previewCard = document.getElementById("filePreviewCard");
+        previewCard.classList.remove("hidden");
+        previewCard.classList.add("flex");
+
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          const parsed = parseCSV(evt.target.result);
+          if (parsed.length < 2) {
+            alert("CSV seems empty or invalid.");
+            return;
+          }
+
+          headers = parsed[0];
+          rawRows = parsed.slice(1);
+          extraInstagramCol = -1;
+          extraFacebookCol = -1;
+
+          const nameSelect = document.getElementById("nameCol");
+          const phoneSelect = document.getElementById("phoneCol");
+          nameSelect.innerHTML = "";
+          phoneSelect.innerHTML = "";
+
+          OPTIONAL_COL_IDS.forEach((id) => {
+            const sel = document.getElementById(id);
+            sel.innerHTML = "";
+            sel.add(new Option("— None —", "-1"));
+            sel.value = "-1";
+          });
+
+          headers.forEach((h, idx) => {
+            const label = h || `Column ${idx + 1}`;
+            nameSelect.add(new Option(label, idx));
+            phoneSelect.add(new Option(label, idx));
+            OPTIONAL_COL_IDS.forEach((id) => {
+              document.getElementById(id).add(new Option(label, idx));
+            });
+
+            const lower = h.toLowerCase().trim();
+            if (
+              lower.includes("title") ||
+              lower.includes("name") ||
+              lower.includes("business")
+            ) {
+              nameSelect.value = idx;
+            }
+            if (
+              lower.includes("phone") ||
+              lower.includes("mobile") ||
+              lower.includes("tel") ||
+              lower.includes("number")
+            ) {
+              phoneSelect.value = idx;
+            }
+            if (lower.includes("category") || lower.includes("type")) {
+              document.getElementById("categoryCol").value = idx;
+            }
+            if (lower.includes("website") || lower === "site") {
+              document.getElementById("websiteCol").value = idx;
+            }
+            if (lower.includes("rating") || lower.includes("stars")) {
+              document.getElementById("ratingCol").value = idx;
+            }
+            if (lower.includes("review")) {
+              document.getElementById("reviewsCol").value = idx;
+            }
+            if (lower.includes("address") || lower.includes("location")) {
+              document.getElementById("addressCol").value = idx;
+            }
+            if (lower.includes("maps") || lower.includes("url")) {
+              document.getElementById("mapsUrlCol").value = idx;
+            }
+            if (lower.includes("instagram") || lower === "ig") {
+              extraInstagramCol = idx;
+            }
+            if (lower.includes("facebook") || lower === "fb") {
+              extraFacebookCol = idx;
+            }
+          });
+
+          document
+            .getElementById("columnSelectors")
+            .classList.remove("hidden");
+          document.getElementById("filtersBar").classList.remove("hidden");
+
+          [
+            nameSelect,
+            phoneSelect,
+            ...OPTIONAL_COL_IDS.map((id) => document.getElementById(id)),
+          ].forEach((sel) => {
+            sel.onchange = () => {
+              populateCategoryFilter();
+              renderTable();
+            };
+          });
+
+          populateCategoryFilter();
+          renderTable();
+        };
+        reader.readAsText(file);
+      }
+
+      function clearLoadedCsv() {
+        rawRows = [];
+        headers = [];
+        leadsByPhone = {};
+        expandedMobilePhones.clear();
+        document.getElementById("csvFile").value = "";
+        const previewCard = document.getElementById("filePreviewCard");
+        previewCard.classList.add("hidden");
+        previewCard.classList.remove("flex");
+        document.getElementById("columnSelectors").classList.add("hidden");
+        document.getElementById("filtersBar").classList.add("hidden");
+        document.getElementById("statsText").textContent =
+          "0 valid leads loaded";
+        document.getElementById("navLeadCount").classList.add("hidden");
+        document.getElementById("leadsBody").innerHTML = `
+          <tr>
+            <td colspan="10" class="py-14 text-center text-slate-400 text-sm">
+              Upload a Google Maps CSV above to separate Website, Instagram, and Facebook leads and start sending.
+            </td>
+          </tr>`;
+        document.getElementById("mobileLeadsList").innerHTML = `
+          <div class="glass-card rounded-2xl p-8 text-center text-xs text-slate-400">
+            Upload a Google Maps CSV above to separate Website, Instagram, and Facebook leads and start sending.
+          </div>`;
+      }
+
       document
         .getElementById("csvFile")
         .addEventListener("change", function (e) {
-          const file = e.target.files[0];
-          if (!file) return;
-
-          document.getElementById("fileNameDisplay").textContent = file.name;
-
-          const reader = new FileReader();
-          reader.onload = function (evt) {
-            const parsed = parseCSV(evt.target.result);
-            if (parsed.length < 2) {
-              alert("CSV seems empty or invalid.");
-              return;
-            }
-
-            headers = parsed[0];
-            rawRows = parsed.slice(1);
-            extraInstagramCol = -1;
-            extraFacebookCol = -1;
-
-            const nameSelect = document.getElementById("nameCol");
-            const phoneSelect = document.getElementById("phoneCol");
-            nameSelect.innerHTML = "";
-            phoneSelect.innerHTML = "";
-
-            OPTIONAL_COL_IDS.forEach((id) => {
-              const sel = document.getElementById(id);
-              sel.innerHTML = "";
-              sel.add(new Option("— None —", "-1"));
-              sel.value = "-1";
-            });
-
-            headers.forEach((h, idx) => {
-              const label = h || `Column ${idx + 1}`;
-              nameSelect.add(new Option(label, idx));
-              phoneSelect.add(new Option(label, idx));
-              OPTIONAL_COL_IDS.forEach((id) => {
-                document.getElementById(id).add(new Option(label, idx));
-              });
-
-              const lower = h.toLowerCase().trim();
-              if (
-                lower.includes("title") ||
-                lower.includes("name") ||
-                lower.includes("business")
-              ) {
-                nameSelect.value = idx;
-              }
-              if (
-                lower.includes("phone") ||
-                lower.includes("mobile") ||
-                lower.includes("tel") ||
-                lower.includes("number")
-              ) {
-                phoneSelect.value = idx;
-              }
-              if (lower.includes("category") || lower.includes("type")) {
-                document.getElementById("categoryCol").value = idx;
-              }
-              if (lower.includes("website") || lower === "site") {
-                document.getElementById("websiteCol").value = idx;
-              }
-              if (lower.includes("rating") || lower.includes("stars")) {
-                document.getElementById("ratingCol").value = idx;
-              }
-              if (lower.includes("review")) {
-                document.getElementById("reviewsCol").value = idx;
-              }
-              if (lower.includes("address") || lower.includes("location")) {
-                document.getElementById("addressCol").value = idx;
-              }
-              if (lower.includes("maps") || lower.includes("url")) {
-                document.getElementById("mapsUrlCol").value = idx;
-              }
-              if (lower.includes("instagram") || lower === "ig") {
-                extraInstagramCol = idx;
-              }
-              if (lower.includes("facebook") || lower === "fb") {
-                extraFacebookCol = idx;
-              }
-            });
-
-            document
-              .getElementById("columnSelectors")
-              .classList.remove("hidden");
-            document.getElementById("filtersBar").classList.remove("hidden");
-
-            [
-              nameSelect,
-              phoneSelect,
-              ...OPTIONAL_COL_IDS.map((id) => document.getElementById(id)),
-            ].forEach((sel) => {
-              sel.onchange = () => {
-                populateCategoryFilter();
-                renderTable();
-              };
-            });
-
-            populateCategoryFilter();
-            renderTable();
-          };
-          reader.readAsText(file);
+          handleCsvFile(e.target.files[0]);
         });
+
+      const dropZone = document.getElementById("dropZone");
+      ["dragenter", "dragover"].forEach((evtName) => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add("border-violet-400", "bg-violet-950/30");
+        });
+      });
+      ["dragleave", "drop"].forEach((evtName) => {
+        dropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove("border-violet-400", "bg-violet-950/30");
+        });
+      });
+      dropZone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleCsvFile(file);
+      });
 
       function populateCategoryFilter() {
         const catIdx = parseInt(
@@ -1416,6 +1793,18 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           });
 
         if (counts.has(prev)) catSelect.value = prev;
+      }
+
+      function resetFilters() {
+        document.getElementById("categoryFilter").value = "";
+        document.getElementById("websiteFilter").value = "all";
+        document.getElementById("sortOrder").value = "default";
+        document.getElementById("maxReviewsEnabled").checked = true;
+        document.getElementById("maxReviewsLimit").value = "200";
+        document.getElementById("searchFilter").value = "";
+        const topEl = document.getElementById("globalSearch");
+        if (topEl) topEl.value = "";
+        renderTable();
       }
 
       function cleanBusinessName(name) {
@@ -1468,6 +1857,18 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         return `https://web.whatsapp.com/send?phone=${targetPhone}&text=${encodedMsg}`;
       }
 
+      function toggleMobileLeadDetails(phone) {
+        if (expandedMobilePhones.has(phone)) {
+          expandedMobilePhones.delete(phone);
+        } else {
+          expandedMobilePhones.add(phone);
+        }
+        const detailsEl = document.getElementById(`m-details-${phone}`);
+        const chevEl = document.getElementById(`m-chev-${phone}`);
+        if (detailsEl) detailsEl.classList.toggle("hidden");
+        if (chevEl) chevEl.classList.toggle("rotate-90");
+      }
+
       function renderTable() {
         if (rawRows.length === 0) return;
 
@@ -1517,7 +1918,9 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           .toLowerCase();
 
         const tbody = document.getElementById("leadsBody");
+        const mobileList = document.getElementById("mobileLeadsList");
         tbody.innerHTML = "";
+        mobileList.innerHTML = "";
         leadsByPhone = {};
 
         const seenPhones = new Set();
@@ -1544,7 +1947,6 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           const rawWebsiteCell = webIdx >= 0 ? (row[webIdx] || "").trim() : "";
           const separated = classifyWebsiteField(rawWebsiteCell);
 
-          // Also support dedicated Instagram / Facebook CSV columns if present
           const extraIg =
             extraInstagramCol >= 0
               ? normalizeExternalUrl(row[extraInstagramCol])
@@ -1645,6 +2047,10 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
                 No leads match the current filters.
               </td>
             </tr>`;
+          mobileList.innerHTML = `
+            <div class="glass-card rounded-2xl p-8 text-center text-xs text-slate-400">
+              No leads match the current filters.
+            </div>`;
         }
 
         const mode = document.getElementById("launchMode").value;
@@ -1653,9 +2059,7 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
 
         filteredLeads.forEach((lead, idx) => {
           const isSent = !!sentPhones[lead.phone];
-          const tr = document.createElement("tr");
-          tr.id = `row-${lead.phone}`;
-          tr.className = `hover:bg-violet-950/25 transition ${isSent ? "sent-row" : ""}`;
+          const waHref = buildWhatsAppUrl(lead);
 
           const ratingHtml =
             lead.rating || lead.reviews
@@ -1685,49 +2089,163 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
               ? `<div class="mt-1">${mapsLinkHtml}</div>`
               : "";
 
+          // Desktop row
+          const tr = document.createElement("tr");
+          tr.id = `row-${lead.phone}`;
+          tr.className = `hover:bg-violet-950/25 transition ${isSent ? "sent-row" : ""}`;
           tr.innerHTML = `
-        <td class="py-3 px-4 text-slate-500 font-mono text-xs">
-          <div class="flex items-center gap-2">
-            <input type="checkbox" class="row-select rounded accent-violet-500 cursor-pointer" data-row-phone="${escapeHtml(lead.phone)}" />
-            <span>${idx + 1}</span>
-          </div>
-        </td>
-        <td class="py-3 px-4">
-          <input type="text" value="${escapeHtml(lead.name)}"
-            data-phone="${escapeHtml(lead.phone)}"
-            oninput="updateRowLink('${escapeHtml(lead.phone)}', this.value)"
-            class="bg-[#090714] border border-violet-950/80 rounded-lg px-2.5 py-1 text-sm text-white w-full min-w-[180px] max-w-xs focus:border-violet-500 focus:outline-none" />
-          ${addressHtml}
-        </td>
-        <td class="py-3 px-4">
-          ${
-            lead.category
-              ? `<span class="text-xs px-2.5 py-0.5 rounded-md bg-[#17122b] text-violet-200 border border-violet-900/50 whitespace-nowrap">${escapeHtml(lead.category)}</span>`
-              : `<span class="text-slate-600 text-xs">—</span>`
-          }
-        </td>
-        <td class="py-3 px-4 whitespace-nowrap">${ratingHtml}</td>
-        <td class="py-3 px-4">${websiteHtml}</td>
-        <td class="py-3 px-4 whitespace-nowrap">${igHtml}</td>
-        <td class="py-3 px-4 whitespace-nowrap">${fbHtml}</td>
-        <td class="py-3 px-4 font-mono text-slate-300 text-xs whitespace-nowrap">${escapeHtml(lead.displayPhone)}</td>
-        <td class="py-3 px-4 whitespace-nowrap">
-          <span id="badge-${escapeHtml(lead.phone)}" class="text-xs px-2.5 py-0.5 rounded-full font-medium ${isSent ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800/60" : "bg-[#17122b] text-slate-400 border border-violet-950"}">
-            ${isSent ? "Clicked ✓" : "Pending"}
-          </span>
-        </td>
-        <td class="py-3 px-4 text-right whitespace-nowrap">
-          <a id="btn-${escapeHtml(lead.phone)}"
-             href="${buildWhatsAppUrl(lead)}"
-             ${targetAttr}
-             onclick="markAsSent('${escapeHtml(lead.phone)}')"
-             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition ${isSent ? "bg-[#1a1530] text-slate-300 hover:bg-[#251e42] border border-violet-900/50" : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-950/60"}">
-            <span>${isSent ? "Send Again" : "Send WhatsApp"}</span>
-            <span>➔</span>
-          </a>
-        </td>
-      `;
+            <td class="py-3 px-4 text-slate-500 font-mono text-xs">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" class="row-select rounded accent-violet-500 cursor-pointer" data-row-phone="${escapeHtml(lead.phone)}" />
+                <span>${idx + 1}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <input type="text" value="${escapeHtml(lead.name)}"
+                data-phone="${escapeHtml(lead.phone)}"
+                oninput="updateRowLink('${escapeHtml(lead.phone)}', this.value, 'desktop')"
+                class="bg-[#090714] border border-violet-950/80 rounded-lg px-2.5 py-1 text-sm text-white w-full min-w-[180px] max-w-xs focus:border-violet-500 focus:outline-none" />
+              ${addressHtml}
+            </td>
+            <td class="py-3 px-4">
+              ${
+                lead.category
+                  ? `<span class="text-xs px-2.5 py-0.5 rounded-md bg-[#17122b] text-violet-200 border border-violet-900/50 whitespace-nowrap">${escapeHtml(lead.category)}</span>`
+                  : `<span class="text-slate-600 text-xs">—</span>`
+              }
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">${ratingHtml}</td>
+            <td class="py-3 px-4">${websiteHtml}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${igHtml}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${fbHtml}</td>
+            <td class="py-3 px-4 font-mono text-slate-300 text-xs whitespace-nowrap">${escapeHtml(lead.displayPhone)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span id="badge-${escapeHtml(lead.phone)}" class="text-xs px-2.5 py-0.5 rounded-full font-medium ${isSent ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800/60" : "bg-[#17122b] text-slate-400 border border-violet-950"}">
+                ${isSent ? "Clicked ✓" : "Pending"}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <a id="btn-${escapeHtml(lead.phone)}"
+                 href="${waHref}"
+                 ${targetAttr}
+                 onclick="markAsSent('${escapeHtml(lead.phone)}')"
+                 class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-semibold text-xs transition ${isSent ? "bg-[#1a1530] text-slate-300 hover:bg-[#251e42] border border-violet-900/50" : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-950/60"}">
+                <span>${isSent ? "Send Again" : "Send WhatsApp"}</span>
+                <span>➔</span>
+              </a>
+            </td>
+          `;
           tbody.appendChild(tr);
+
+          // Mobile Card
+          const isExpanded = expandedMobilePhones.has(lead.phone);
+          const card = document.createElement("div");
+          card.id = `m-row-${lead.phone}`;
+          card.className = `glass-card rounded-2xl p-3.5 space-y-3 transition ${isSent ? "sent-row" : ""}`;
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                <input
+                  type="checkbox"
+                  ${isSent ? "checked" : ""}
+                  onchange="toggleRowSentFromMobile('${escapeHtml(lead.phone)}', this.checked)"
+                  class="mt-1 w-4 h-4 rounded accent-violet-500 cursor-pointer shrink-0"
+                  title="Mark as sent"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold text-white truncate">${escapeHtml(lead.name)}</div>
+                  <div class="text-[11px] text-slate-400 truncate mt-0.5">
+                    ${escapeHtml(lead.address || lead.displayPhone)}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="toggleMobileLeadDetails('${escapeHtml(lead.phone)}')"
+                class="flex items-center gap-1.5 text-xs shrink-0 pt-0.5 text-slate-300 hover:text-white"
+              >
+                <span>${ratingHtml}</span>
+                <svg id="m-chev-${escapeHtml(lead.phone)}" class="w-4 h-4 text-slate-400 transition-transform ${isExpanded ? "rotate-90" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${
+                  lead.category
+                    ? `<span class="text-[11px] px-2.5 py-1 rounded-full bg-[#17122b] text-violet-200 border border-violet-900/60">${escapeHtml(lead.category)}</span>`
+                    : ""
+                }
+                <span id="m-badge-${escapeHtml(lead.phone)}" class="text-[11px] px-2.5 py-1 rounded-full font-medium ${isSent ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800/60" : "bg-[#17122b] text-slate-400 border border-violet-950"}">
+                  ${isSent ? "Clicked ✓" : "Pending"}
+                </span>
+                ${
+                  lead.instagram
+                    ? `<a href="${escapeHtml(lead.instagram)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2 py-1 rounded-full bg-pink-950/60 text-pink-300 border border-pink-800/50">IG</a>`
+                    : ""
+                }
+                ${
+                  lead.facebook
+                    ? `<a href="${escapeHtml(lead.facebook)}" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2 py-1 rounded-full bg-blue-950/60 text-blue-300 border border-blue-800/50">FB</a>`
+                    : ""
+                }
+              </div>
+
+              <a
+                id="m-btn-${escapeHtml(lead.phone)}"
+                href="${waHref}"
+                ${targetAttr}
+                onclick="markAsSent('${escapeHtml(lead.phone)}')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-semibold text-xs transition shrink-0 ${isSent ? "bg-[#1a1530] text-slate-200 border border-violet-800/60" : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/60"}"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+                </svg>
+                <span>${isSent ? "Send Again" : "Send WhatsApp"}</span>
+              </a>
+            </div>
+
+            <div id="m-details-${escapeHtml(lead.phone)}" class="${isExpanded ? "" : "hidden"} pt-2.5 border-t border-violet-950/70 space-y-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Edit Business Name</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(lead.name)}"
+                  data-mobile-phone="${escapeHtml(lead.phone)}"
+                  oninput="updateRowLink('${escapeHtml(lead.phone)}', this.value, 'mobile')"
+                  class="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-violet-500"
+                />
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <div class="bg-[#090714] rounded-lg p-2 border border-violet-950/70">
+                  <span class="text-slate-500 block">Phone</span>
+                  <span class="font-mono text-slate-200">${escapeHtml(lead.displayPhone)}</span>
+                </div>
+                <div class="bg-[#090714] rounded-lg p-2 border border-violet-950/70">
+                  <span class="text-slate-500 block">Website</span>
+                  ${websiteHtml}
+                </div>
+                ${
+                  lead.instagram
+                    ? `<div class="bg-[#090714] rounded-lg p-2 border border-violet-950/70"><span class="text-slate-500 block mb-0.5">Instagram</span>${igHtml}</div>`
+                    : ""
+                }
+                ${
+                  lead.facebook
+                    ? `<div class="bg-[#090714] rounded-lg p-2 border border-violet-950/70"><span class="text-slate-500 block mb-0.5">Facebook</span>${fbHtml}</div>`
+                    : ""
+                }
+              </div>
+              ${
+                lead.mapsUrl
+                  ? `<a href="${escapeHtml(lead.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] text-violet-400 hover:underline">Open on Google Maps ↗</a>`
+                  : ""
+              }
+            </div>
+          `;
+          mobileList.appendChild(card);
         });
 
         const sentTotal = Object.keys(sentPhones).filter((p) =>
@@ -1773,11 +2291,23 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         });
       }
 
+      function toggleRowSentFromMobile(phone, isChecked) {
+        if (isChecked) {
+          sentPhones[phone] = Date.now();
+        } else {
+          delete sentPhones[phone];
+        }
+        localStorage.setItem("wa_sent_phones", JSON.stringify(sentPhones));
+        renderTable();
+      }
+
       function refreshAllWhatsAppLinks() {
-        document.querySelectorAll("input[data-phone]").forEach((input) => {
-          const phone = input.getAttribute("data-phone");
-          const btn = document.getElementById(`btn-${phone}`);
-          if (btn) btn.href = buildWhatsAppUrl(phone, input.value);
+        Object.keys(leadsByPhone).forEach((phone) => {
+          const url = buildWhatsAppUrl(phone);
+          const desktopBtn = document.getElementById(`btn-${phone}`);
+          const mobileBtn = document.getElementById(`m-btn-${phone}`);
+          if (desktopBtn) desktopBtn.href = url;
+          if (mobileBtn) mobileBtn.href = url;
         });
       }
 
@@ -1785,13 +2315,25 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         .getElementById("msgTemplate")
         .addEventListener("input", refreshAllWhatsAppLinks);
 
-      function updateRowLink(phone, newName) {
+      function updateRowLink(phone, newName, source) {
         customNames[phone] = newName;
         if (leadsByPhone[phone]) leadsByPhone[phone].name = newName;
         localStorage.setItem("wa_custom_names", JSON.stringify(customNames));
-        const btn = document.getElementById(`btn-${phone}`);
-        if (btn) {
-          btn.href = buildWhatsAppUrl(phone, newName);
+
+        const url = buildWhatsAppUrl(phone, newName);
+        const desktopBtn = document.getElementById(`btn-${phone}`);
+        const mobileBtn = document.getElementById(`m-btn-${phone}`);
+        if (desktopBtn) desktopBtn.href = url;
+        if (mobileBtn) mobileBtn.href = url;
+
+        if (source === "desktop") {
+          const mInput = document.querySelector(
+            `input[data-mobile-phone="${phone}"]`,
+          );
+          if (mInput) mInput.value = newName;
+        } else if (source === "mobile") {
+          const dInput = document.querySelector(`input[data-phone="${phone}"]`);
+          if (dInput) dInput.value = newName;
         }
       }
 
@@ -1802,7 +2344,6 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
         const row = document.getElementById(`row-${phone}`);
         const badge = document.getElementById(`badge-${phone}`);
         const btn = document.getElementById(`btn-${phone}`);
-
         if (row) row.classList.add("sent-row");
         if (badge) {
           badge.textContent = "Clicked ✓";
@@ -1815,18 +2356,42 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
           btn.querySelector("span").textContent = "Send Again";
         }
 
+        const mRow = document.getElementById(`m-row-${phone}`);
+        const mBadge = document.getElementById(`m-badge-${phone}`);
+        const mBtn = document.getElementById(`m-btn-${phone}`);
+        if (mRow) {
+          mRow.classList.add("sent-row");
+          const mCb = mRow.querySelector('input[type="checkbox"]');
+          if (mCb) mCb.checked = true;
+        }
+        if (mBadge) {
+          mBadge.textContent = "Clicked ✓";
+          mBadge.className =
+            "text-[11px] px-2.5 py-1 rounded-full font-medium bg-emerald-950/80 text-emerald-400 border border-emerald-800/60";
+        }
+        if (mBtn) {
+          mBtn.className =
+            "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-semibold text-xs transition shrink-0 bg-[#1a1530] text-slate-200 border border-violet-800/60";
+          mBtn.querySelector("span").textContent = "Send Again";
+        }
+
         let sec = Math.max(5, parseInt(savedSettings.cooldownSec, 10) || 35);
         clearInterval(cooldownTimer);
         const pill = document.getElementById("cooldownPill");
         const pillText = document.getElementById("cooldownPillText");
+        const pillMobile = document.getElementById("cooldownPillMobile");
+        const pillMobileText = document.getElementById("cooldownPillMobileText");
         pill.classList.remove("hidden");
         pill.classList.add("inline-flex");
+        pillMobile.classList.remove("hidden");
+        pillMobile.classList.add("inline-flex");
 
         cooldownTimer = setInterval(() => {
           const stats = document.getElementById("statsText");
           if (sec > 0) {
             const msg = `Wait ${sec}s before next send`;
             pillText.textContent = msg;
+            pillMobileText.textContent = `${sec}s`;
             stats.textContent = `⏳ ${msg} (Anti-Ban Safe Pace)`;
             stats.className = "text-amber-400 font-semibold";
             sec--;
@@ -1834,6 +2399,8 @@ Would you be open to claiming one of the 3 free beta spots this week? Just reply
             clearInterval(cooldownTimer);
             pill.classList.add("hidden");
             pill.classList.remove("inline-flex");
+            pillMobile.classList.add("hidden");
+            pillMobile.classList.remove("inline-flex");
             stats.className = "";
             renderTable();
           }
