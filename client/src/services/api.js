@@ -27,6 +27,17 @@ export function setStoredWorkspaceId(id) {
   else localStorage.removeItem(WORKSPACE_KEY);
 }
 
+export const API_BASE = String(import.meta.env.VITE_API_URL || "").replace(
+  /\/+$/,
+  "",
+);
+
+export function buildApiUrl(path) {
+  if (/^https?:\/\//i.test(path)) return path;
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
+  return `${API_BASE}${cleanPath}`;
+}
+
 export async function apiRequest(path, options = {}) {
   const token = getStoredToken();
   const workspaceId = getStoredWorkspaceId();
@@ -40,7 +51,7 @@ export async function apiRequest(path, options = {}) {
     headers["x-workspace-id"] = workspaceId;
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(buildApiUrl(path), { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || `Request failed (${res.status})`);

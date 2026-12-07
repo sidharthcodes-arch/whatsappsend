@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   apiRequest,
+  buildApiUrl,
   getStoredToken,
   loadPreviewState,
   setStoredToken,
@@ -20,7 +21,7 @@ export function AuthProvider({ children }) {
     let cancelled = false;
     async function bootstrap() {
       try {
-        const h = await fetch("/api/health")
+        const h = await fetch(buildApiUrl("/api/health"))
           .then((r) => r.json())
           .catch(() => ({ ok: false, dbConnected: false }));
         if (!cancelled) setHealth({ ...h, checked: true });
