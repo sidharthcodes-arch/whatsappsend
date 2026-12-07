@@ -43,14 +43,14 @@ export default function AuthPage() {
           <img
             src="/logo.png"
             alt="Bigri Batta"
-            className="h-12 w-auto object-contain"
+            className="h-14 w-auto object-contain"
           />
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-slate-400">
             Multi-workspace lead outreach, social separation &amp; CRM
           </p>
         </div>
 
-        <div className="grid grid-cols-2 bg-[#090714] border border-violet-950/80 rounded-xl p-1 text-xs font-semibold">
+        <div className="grid grid-cols-2 soft-inset rounded-xl p-1 text-sm font-semibold">
           <button
             type="button"
             onClick={() => {
@@ -59,7 +59,7 @@ export default function AuthPage() {
             }}
             className={`py-2 rounded-lg transition ${
               mode === "login"
-                ? "bg-violet-600 text-white"
+                ? "bg-violet-600 text-white shadow-md"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -73,7 +73,7 @@ export default function AuthPage() {
             }}
             className={`py-2 rounded-lg transition ${
               mode === "register"
-                ? "bg-violet-600 text-white"
+                ? "bg-violet-600 text-white shadow-md"
                 : "text-slate-400 hover:text-white"
             }`}
           >
@@ -81,11 +81,11 @@ export default function AuthPage() {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
             <>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">
+                <label className="block text-xs text-slate-400 mb-1.5">
                   Your Name
                 </label>
                 <input
@@ -94,11 +94,11 @@ export default function AuthPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Siddharth"
-                  className="w-full bg-[#090714] border border-violet-900/60 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="w-full soft-inset rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">
+                <label className="block text-xs text-slate-400 mb-1.5">
                   Initial Workspace Name
                 </label>
                 <input
@@ -106,26 +106,26 @@ export default function AuthPage() {
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
                   placeholder="Bigri Batta Outreach"
-                  className="w-full bg-[#090714] border border-violet-900/60 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="w-full soft-inset rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
                 />
               </div>
             </>
           )}
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Email</label>
+            <label className="block text-xs text-slate-400 mb-1.5">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com"
-              className="w-full bg-[#090714] border border-violet-900/60 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
+              className="w-full soft-inset rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">
+            <label className="block text-xs text-slate-400 mb-1.5">
               Password
             </label>
             <input
@@ -135,12 +135,12 @@ export default function AuthPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full bg-[#090714] border border-violet-900/60 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
+              className="w-full soft-inset rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
             />
           </div>
 
           {error && (
-            <div className="text-xs text-rose-400 bg-rose-950/40 border border-rose-800/50 rounded-xl px-3 py-2">
+            <div className="text-sm text-rose-400 bg-rose-950/50 rounded-xl px-3.5 py-2.5 shadow-sm">
               {error}
             </div>
           )}
@@ -148,7 +148,7 @@ export default function AuthPage() {
           <button
             type="submit"
             disabled={submitting || !health.dbConnected}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white font-semibold text-sm transition shadow-lg shadow-violet-950/60"
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white font-semibold text-sm transition shadow-lg shadow-violet-950/60"
           >
             {submitting
               ? "Please wait..."
@@ -158,9 +158,9 @@ export default function AuthPage() {
           </button>
         </form>
 
-        <div className="pt-3 border-t border-violet-950/70 space-y-2.5 text-center">
+        <div className="pt-3 space-y-2.5 text-center">
           {!health.dbConnected && (
-            <p className="text-[11px] text-amber-300/90">
+            <p className="text-xs text-amber-300/90">
               Backend database is not connected yet (`MONGODB_URI` not set). You
               can preview the full UI locally right now:
             </p>
@@ -168,7 +168,7 @@ export default function AuthPage() {
           <button
             type="button"
             onClick={enterPreviewMode}
-            className="w-full py-2 rounded-xl bg-[#130f26] hover:bg-violet-950/60 border border-violet-800/60 text-violet-200 text-xs font-semibold transition"
+            className="w-full py-2.5 rounded-xl bg-[#130f26] hover:bg-violet-950/60 text-violet-200 text-sm font-semibold shadow-md transition"
           >
             Enter Local Preview Mode (No DB Required)
           </button>

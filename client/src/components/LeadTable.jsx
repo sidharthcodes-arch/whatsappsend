@@ -3,12 +3,12 @@ import { cleanBusinessName, formatSocialLabel } from "../utils/csv";
 import { buildWhatsAppUrl, isMobileDevice } from "../utils/whatsapp";
 
 const STATUS_STYLES = {
-  pending: "bg-[#17122b] text-slate-300 border-violet-900/60",
-  sent: "bg-emerald-950/80 text-emerald-300 border-emerald-800/60",
-  replied: "bg-sky-950/80 text-sky-300 border-sky-800/60",
-  demo: "bg-violet-950/80 text-violet-300 border-violet-700/60",
-  won: "bg-amber-950/80 text-amber-300 border-amber-700/60",
-  ignored: "bg-slate-900 text-slate-500 border-slate-800",
+  pending: "bg-[#17122b] text-slate-200",
+  sent: "bg-emerald-950/90 text-emerald-300",
+  replied: "bg-sky-950/90 text-sky-300",
+  demo: "bg-violet-950/90 text-violet-300",
+  won: "bg-amber-950/90 text-amber-300",
+  ignored: "bg-slate-900 text-slate-400",
 };
 
 function LeadRow({
@@ -17,8 +17,9 @@ function LeadRow({
   template,
   launchMode,
   cleanNames,
+  quotaInfo,
   onPatchLead,
-  onSendWhatsApp,
+  onLogOutreach,
   onCopyMessage,
 }) {
   const [nameDraft, setNameDraft] = useState(
@@ -50,11 +51,15 @@ function LeadRow({
 
   return (
     <tr
-      className={`hover:bg-violet-950/25 transition ${isContacted ? "opacity-60" : ""}`}
+      className={`hover:bg-violet-950/30 transition odd:bg-[#0d0a1b]/50 ${
+        isContacted ? "opacity-65" : ""
+      }`}
     >
-      <td className="py-3 px-3 text-slate-500 font-mono text-xs">{index + 1}</td>
+      <td className="py-3.5 px-3.5 text-slate-400 font-mono text-sm">
+        {index + 1}
+      </td>
 
-      <td className="py-3 px-3">
+      <td className="py-3.5 px-3.5">
         <input
           type="text"
           value={nameDraft}
@@ -64,10 +69,10 @@ function LeadRow({
               onPatchLead(lead._id, { businessName: nameDraft.trim() });
             }
           }}
-          className="bg-[#090714] border border-violet-950/80 rounded-lg px-2.5 py-1 text-sm text-white w-full min-w-[160px] max-w-[220px] focus:border-violet-500 focus:outline-none"
+          className="soft-inset rounded-lg px-3 py-1.5 text-sm font-medium text-white w-full min-w-[170px] max-w-[230px] focus:outline-none focus:ring-2 focus:ring-violet-500/50"
         />
-        <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-500">
-          <span className="px-1.5 py-0.5 rounded bg-violet-950/70 text-violet-300 border border-violet-900/50">
+        <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-400">
+          <span className="px-2 py-0.5 rounded-md bg-violet-950/80 text-violet-300 shadow-sm">
             {lead.area || "General"}
           </span>
           {lead.mapsUrl && (
@@ -83,21 +88,21 @@ function LeadRow({
         </div>
       </td>
 
-      <td className="py-3 px-3">
+      <td className="py-3.5 px-3.5">
         {lead.category ? (
-          <span className="text-xs px-2 py-0.5 rounded-md bg-[#17122b] text-violet-200 border border-violet-900/50 whitespace-nowrap">
+          <span className="text-xs px-2.5 py-1 rounded-lg bg-[#17122b] text-violet-200 shadow-sm whitespace-nowrap">
             {lead.category}
           </span>
         ) : (
-          <span className="text-slate-600 text-xs">—</span>
+          <span className="text-slate-600 text-sm">—</span>
         )}
       </td>
 
-      <td className="py-3 px-3 whitespace-nowrap">
+      <td className="py-3.5 px-3.5 whitespace-nowrap text-sm">
         {metrics.rating || metrics.reviews ? (
           <>
             {metrics.rating && (
-              <span className="text-amber-300 font-medium">
+              <span className="text-amber-300 font-semibold">
                 ★ {metrics.rating}
               </span>
             )}
@@ -108,69 +113,77 @@ function LeadRow({
             )}
           </>
         ) : (
-          <span className="text-slate-600 text-xs">—</span>
+          <span className="text-slate-600 text-sm">—</span>
         )}
       </td>
 
-      <td className="py-3 px-3">
+      <td className="py-3.5 px-3.5">
         {socials.website ? (
           <a
             href={socials.website}
             target="_blank"
             rel="noopener noreferrer"
             title={socials.website}
-            className="text-sky-400 hover:underline text-xs truncate block max-w-[130px]"
+            className="text-sky-400 hover:underline text-sm truncate block max-w-[140px]"
           >
             {formatSocialLabel(socials.website, "website")}
           </a>
         ) : (
-          <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#17122b] text-slate-400 border border-violet-950/80 whitespace-nowrap">
+          <span className="text-xs px-2.5 py-1 rounded-lg bg-[#17122b] text-slate-400 shadow-sm whitespace-nowrap">
             No Website
           </span>
         )}
       </td>
 
-      <td className="py-3 px-3 whitespace-nowrap">
+      <td className="py-3.5 px-3.5 whitespace-nowrap">
         {socials.instagram ? (
           <a
             href={socials.instagram}
             target="_blank"
             rel="noopener noreferrer"
-            title={socials.instagram}
-            className="inline-flex items-center text-xs px-2 py-0.5 rounded-md bg-pink-950/60 text-pink-300 border border-pink-800/50 hover:bg-pink-900/60 transition max-w-[140px] truncate"
+            title={`Copy message, log IG outreach & open ${socials.instagram}`}
+            onClick={() => {
+              onCopyMessage({ ...lead, businessName: nameDraft });
+              onLogOutreach(lead._id, "instagram");
+            }}
+            className="inline-flex items-center text-xs px-2.5 py-1 rounded-lg bg-pink-950/70 text-pink-300 hover:bg-pink-900/70 shadow-sm transition max-w-[150px] truncate"
           >
             {formatSocialLabel(socials.instagram, "instagram")}
           </a>
         ) : (
-          <span className="text-slate-600 text-xs">—</span>
+          <span className="text-slate-600 text-sm">—</span>
         )}
       </td>
 
-      <td className="py-3 px-3 whitespace-nowrap">
+      <td className="py-3.5 px-3.5 whitespace-nowrap">
         {socials.facebook ? (
           <a
             href={socials.facebook}
             target="_blank"
             rel="noopener noreferrer"
-            title={socials.facebook}
-            className="inline-flex items-center text-xs px-2 py-0.5 rounded-md bg-blue-950/60 text-blue-300 border border-blue-800/50 hover:bg-blue-900/60 transition max-w-[140px] truncate"
+            title={`Copy message, log FB outreach & open ${socials.facebook}`}
+            onClick={() => {
+              onCopyMessage({ ...lead, businessName: nameDraft });
+              onLogOutreach(lead._id, "facebook");
+            }}
+            className="inline-flex items-center text-xs px-2.5 py-1 rounded-lg bg-blue-950/70 text-blue-300 hover:bg-blue-900/70 shadow-sm transition max-w-[150px] truncate"
           >
             {formatSocialLabel(socials.facebook, "facebook")}
           </a>
         ) : (
-          <span className="text-slate-600 text-xs">—</span>
+          <span className="text-slate-600 text-sm">—</span>
         )}
       </td>
 
-      <td className="py-3 px-3 font-mono text-slate-300 text-xs whitespace-nowrap">
+      <td className="py-3.5 px-3.5 font-mono text-slate-200 text-sm whitespace-nowrap">
         {lead.displayPhone || lead.phone}
       </td>
 
-      <td className="py-3 px-3 space-y-1">
+      <td className="py-3.5 px-3.5 space-y-1.5">
         <select
           value={lead.status}
           onChange={(e) => onPatchLead(lead._id, { status: e.target.value })}
-          className={`text-xs px-2 py-1 rounded-lg border font-medium focus:outline-none ${
+          className={`text-xs px-2.5 py-1 rounded-lg font-medium shadow-sm focus:outline-none ${
             STATUS_STYLES[lead.status] || STATUS_STYLES.pending
           }`}
         >
@@ -191,15 +204,15 @@ function LeadRow({
               onPatchLead(lead._id, { notes: notesDraft });
             }
           }}
-          className="block w-full min-w-[120px] bg-[#090714] border border-violet-950/60 rounded px-2 py-0.5 text-[11px] text-slate-300 placeholder-slate-600 focus:outline-none focus:border-violet-500"
+          className="block w-full min-w-[130px] soft-inset rounded-lg px-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
         />
       </td>
 
-      <td className="py-3 px-3 text-right whitespace-nowrap space-x-1">
+      <td className="py-3.5 px-3.5 text-right whitespace-nowrap space-x-1.5">
         <button
           type="button"
           onClick={() => onCopyMessage({ ...lead, businessName: nameDraft })}
-          className="inline-flex items-center px-2 py-1.5 rounded-lg bg-[#17122b] hover:bg-[#231b40] border border-violet-900/60 text-slate-300 text-xs transition"
+          className="inline-flex items-center px-2.5 py-2 rounded-lg bg-[#17122b] hover:bg-[#231b40] text-slate-200 text-xs font-medium shadow-sm transition"
         >
           Copy
         </button>
@@ -207,7 +220,15 @@ function LeadRow({
           href={waHref}
           {...targetAttr}
           onClick={(e) => {
-            if (isContacted) {
+            if (quotaInfo?.reached) {
+              const ok = window.confirm(
+                `Daily WhatsApp safety limit reached (${quotaInfo.used}/${quotaInfo.limit} sent today). Sending more risks a ban. Continue anyway?`,
+              );
+              if (!ok) {
+                e.preventDefault();
+                return;
+              }
+            } else if (isContacted) {
               const ok = window.confirm(
                 `Already marked "${lead.status}" (sent ${lead.sentCount || 1}x). Send another message to ${nameDraft}?`,
               );
@@ -216,12 +237,12 @@ function LeadRow({
                 return;
               }
             }
-            onSendWhatsApp(lead._id);
+            onLogOutreach(lead._id, "whatsapp");
           }}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs transition ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition ${
             isContacted
-              ? "bg-[#1a1530] text-slate-300 hover:bg-[#251e42] border border-violet-900/50"
-              : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-950/60"
+              ? "bg-[#1a1530] text-slate-300 hover:bg-[#251e42] shadow-sm"
+              : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-lg shadow-violet-950/70"
           }`}
         >
           <span>
@@ -239,8 +260,9 @@ export default function LeadTable({
   template,
   launchMode,
   cleanNames,
+  quotaInfo,
   onPatchLead,
-  onSendWhatsApp,
+  onLogOutreach,
   onCopyMessage,
   emptyMessage,
 }) {
@@ -249,23 +271,26 @@ export default function LeadTable({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-violet-950/80 bg-[#0b0818] text-[11px] uppercase tracking-wider text-slate-400">
-              <th className="py-3.5 px-3 w-10">#</th>
-              <th className="py-3.5 px-3">Business &amp; Area</th>
-              <th className="py-3.5 px-3">Type</th>
-              <th className="py-3.5 px-3">Rating</th>
-              <th className="py-3.5 px-3">Website</th>
-              <th className="py-3.5 px-3">Instagram</th>
-              <th className="py-3.5 px-3">Facebook</th>
-              <th className="py-3.5 px-3">Mobile</th>
-              <th className="py-3.5 px-3">CRM Status &amp; Notes</th>
-              <th className="py-3.5 px-3 text-right">Action</th>
+            <tr className="bg-[#0b0818] text-xs uppercase tracking-wider text-slate-400 shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+              <th className="py-4 px-3.5 w-10">#</th>
+              <th className="py-4 px-3.5">Business &amp; Area</th>
+              <th className="py-4 px-3.5">Type</th>
+              <th className="py-4 px-3.5">Rating</th>
+              <th className="py-4 px-3.5">Website</th>
+              <th className="py-4 px-3.5">Instagram</th>
+              <th className="py-4 px-3.5">Facebook</th>
+              <th className="py-4 px-3.5">Mobile</th>
+              <th className="py-4 px-3.5">CRM Status &amp; Notes</th>
+              <th className="py-4 px-3.5 text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-violet-950/60 text-sm">
+          <tbody>
             {leads.length === 0 ? (
               <tr>
-                <td colSpan={10} className="py-12 text-center text-slate-400">
+                <td
+                  colSpan={10}
+                  className="py-14 text-center text-slate-400 text-sm"
+                >
                   {emptyMessage}
                 </td>
               </tr>
@@ -278,8 +303,9 @@ export default function LeadTable({
                   template={template}
                   launchMode={launchMode}
                   cleanNames={cleanNames}
+                  quotaInfo={quotaInfo}
                   onPatchLead={onPatchLead}
-                  onSendWhatsApp={onSendWhatsApp}
+                  onLogOutreach={onLogOutreach}
                   onCopyMessage={onCopyMessage}
                 />
               ))

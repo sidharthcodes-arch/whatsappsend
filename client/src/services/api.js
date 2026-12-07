@@ -177,9 +177,16 @@ export function savePreviewState(state) {
 export function importLeadsInPreview(state, workspaceId, payload) {
   const area = String(payload.area || "General").trim() || "General";
   const campName = String(payload.campaignName || area).trim() || "General";
-  let campaign = state.campaigns.find(
-    (c) => c.workspaceId === workspaceId && c.name === campName,
-  );
+  let campaign = payload.campaignId
+    ? state.campaigns.find(
+        (c) => c.workspaceId === workspaceId && c._id === payload.campaignId,
+      )
+    : null;
+  if (!campaign) {
+    campaign = state.campaigns.find(
+      (c) => c.workspaceId === workspaceId && c.name === campName,
+    );
+  }
   if (!campaign) {
     campaign = {
       _id: `camp-${Date.now()}`,

@@ -1,15 +1,15 @@
 import { ChevronRight, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cleanBusinessName, formatSocialLabel } from "../utils/csv";
 import { buildWhatsAppUrl, isMobileDevice } from "../utils/whatsapp";
 
 const STATUS_STYLES = {
-  pending: "bg-[#17122b] text-slate-300 border-violet-900/60",
-  sent: "bg-emerald-950/80 text-emerald-300 border-emerald-800/60",
-  replied: "bg-sky-950/80 text-sky-300 border-sky-800/60",
-  demo: "bg-violet-950/80 text-violet-300 border-violet-700/60",
-  won: "bg-amber-950/80 text-amber-300 border-amber-700/60",
-  ignored: "bg-slate-900 text-slate-500 border-slate-800",
+  pending: "bg-[#17122b] text-slate-200",
+  sent: "bg-emerald-950/90 text-emerald-300",
+  replied: "bg-sky-950/90 text-sky-300",
+  demo: "bg-violet-950/90 text-violet-300",
+  won: "bg-amber-950/90 text-amber-300",
+  ignored: "bg-slate-900 text-slate-400",
 };
 
 function MobileLeadCard({
@@ -17,8 +17,9 @@ function MobileLeadCard({
   template,
   launchMode,
   cleanNames,
+  quotaInfo,
   onPatchLead,
-  onSendWhatsApp,
+  onLogOutreach,
   onCopyMessage,
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -26,6 +27,14 @@ function MobileLeadCard({
     cleanBusinessName(lead.businessName, cleanNames),
   );
   const [notesDraft, setNotesDraft] = useState(lead.notes || "");
+
+  useEffect(() => {
+    setNameDraft(cleanBusinessName(lead.businessName, cleanNames));
+  }, [lead.businessName, cleanNames]);
+
+  useEffect(() => {
+    setNotesDraft(lead.notes || "");
+  }, [lead.notes]);
 
   const isContacted = lead.status !== "pending";
   const socials = lead.socials || {};
@@ -43,21 +52,21 @@ function MobileLeadCard({
 
   return (
     <div
-      className={`glass-card rounded-2xl p-3.5 space-y-3 transition ${
-        isContacted ? "opacity-60" : ""
+      className={`glass-card rounded-2xl p-4 space-y-3 transition ${
+        isContacted ? "opacity-65" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <div className="text-sm font-semibold text-white truncate">
+            <div className="text-base font-semibold text-white truncate">
               {nameDraft}
             </div>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-950/80 text-violet-300 border border-violet-900/50 shrink-0">
+            <span className="text-xs px-2 py-0.5 rounded-md bg-violet-950/80 text-violet-300 shrink-0 shadow-sm">
               {lead.area || "General"}
             </span>
           </div>
-          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+          <div className="text-xs text-slate-400 truncate mt-0.5">
             {lead.address || lead.displayPhone || lead.phone}
           </div>
         </div>
@@ -65,12 +74,12 @@ function MobileLeadCard({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-1 text-xs shrink-0 pt-0.5 text-slate-300 hover:text-white"
+          className="flex items-center gap-1 text-sm shrink-0 pt-0.5 text-slate-300 hover:text-white"
         >
           {metrics.rating || metrics.reviews ? (
             <span>
               {metrics.rating && (
-                <span className="text-amber-300 font-medium">
+                <span className="text-amber-300 font-semibold">
                   ★ {metrics.rating}
                 </span>
               )}
@@ -92,14 +101,14 @@ function MobileLeadCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {lead.category && (
-            <span className="text-[11px] px-2.5 py-1 rounded-full bg-[#17122b] text-violet-200 border border-violet-900/60">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-[#17122b] text-violet-200 shadow-sm">
               {lead.category}
             </span>
           )}
           <select
             value={lead.status}
             onChange={(e) => onPatchLead(lead._id, { status: e.target.value })}
-            className={`text-[11px] px-2 py-1 rounded-full border font-medium focus:outline-none ${
+            className={`text-xs px-2.5 py-1 rounded-full font-medium shadow-sm focus:outline-none ${
               STATUS_STYLES[lead.status] || STATUS_STYLES.pending
             }`}
           >
@@ -115,8 +124,11 @@ function MobileLeadCard({
               href={socials.instagram}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => onCopyMessage(lead)}
-              className="text-[11px] px-2 py-1 rounded-full bg-pink-950/60 text-pink-300 border border-pink-800/50"
+              onClick={() => {
+                onCopyMessage({ ...lead, businessName: nameDraft });
+                onLogOutreach(lead._id, "instagram");
+              }}
+              className="text-xs px-2.5 py-1 rounded-full bg-pink-950/70 text-pink-300 shadow-sm"
             >
               IG
             </a>
@@ -126,8 +138,11 @@ function MobileLeadCard({
               href={socials.facebook}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => onCopyMessage(lead)}
-              className="text-[11px] px-2 py-1 rounded-full bg-blue-950/60 text-blue-300 border border-blue-800/50"
+              onClick={() => {
+                onCopyMessage({ ...lead, businessName: nameDraft });
+                onLogOutreach(lead._id, "facebook");
+              }}
+              className="text-xs px-2.5 py-1 rounded-full bg-blue-950/70 text-blue-300 shadow-sm"
             >
               FB
             </a>
@@ -138,7 +153,15 @@ function MobileLeadCard({
           href={waHref}
           {...targetAttr}
           onClick={(e) => {
-            if (isContacted) {
+            if (quotaInfo?.reached) {
+              const ok = window.confirm(
+                `Daily WhatsApp safety limit reached (${quotaInfo.used}/${quotaInfo.limit} sent today). Sending more risks a ban. Continue anyway?`,
+              );
+              if (!ok) {
+                e.preventDefault();
+                return;
+              }
+            } else if (isContacted) {
               const ok = window.confirm(
                 `Already marked "${lead.status}" (sent ${lead.sentCount || 1}x). Send another message to ${nameDraft}?`,
               );
@@ -147,15 +170,15 @@ function MobileLeadCard({
                 return;
               }
             }
-            onSendWhatsApp(lead._id);
+            onLogOutreach(lead._id, "whatsapp");
           }}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-semibold text-xs transition shrink-0 ${
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-sm transition shrink-0 ${
             isContacted
-              ? "bg-[#1a1530] text-slate-200 border border-violet-800/60"
-              : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-950/60"
+              ? "bg-[#1a1530] text-slate-200 shadow-sm"
+              : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-950/70"
           }`}
         >
-          <Send className="w-3.5 h-3.5" />
+          <Send className="w-4 h-4" />
           <span>
             {isContacted ? `Send Again (${lead.sentCount || 1}x)` : "Send WhatsApp"}
           </span>
@@ -163,9 +186,9 @@ function MobileLeadCard({
       </div>
 
       {expanded && (
-        <div className="pt-2.5 border-t border-violet-950/70 space-y-2.5 text-xs">
+        <div className="pt-3 space-y-3 text-sm">
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">
+            <label className="block text-xs text-slate-400 mb-1">
               Edit Business Name
             </label>
             <input
@@ -177,11 +200,11 @@ function MobileLeadCard({
                   onPatchLead(lead._id, { businessName: nameDraft.trim() });
                 }
               }}
-              className="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-violet-500"
+              className="w-full soft-inset rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
             />
           </div>
           <div>
-            <label className="block text-[11px] text-slate-400 mb-1">
+            <label className="block text-xs text-slate-400 mb-1">
               Notes
             </label>
             <input
@@ -194,17 +217,17 @@ function MobileLeadCard({
                   onPatchLead(lead._id, { notes: notesDraft });
                 }
               }}
-              className="w-full bg-[#090714] border border-violet-900/60 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-violet-500"
+              className="w-full soft-inset rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
             />
           </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div className="bg-[#090714] rounded-lg p-2 border border-violet-950/70">
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="soft-tile rounded-lg p-2.5">
               <span className="text-slate-500 block">Phone</span>
               <span className="font-mono text-slate-200">
                 {lead.displayPhone || lead.phone}
               </span>
             </div>
-            <div className="bg-[#090714] rounded-lg p-2 border border-violet-950/70">
+            <div className="soft-tile rounded-lg p-2.5">
               <span className="text-slate-500 block">Website</span>
               {socials.website ? (
                 <a
@@ -224,7 +247,7 @@ function MobileLeadCard({
             <button
               type="button"
               onClick={() => onCopyMessage({ ...lead, businessName: nameDraft })}
-              className="text-[11px] text-violet-300 hover:underline"
+              className="text-xs text-violet-300 hover:underline font-medium"
             >
               Copy Personalized Message
             </button>
@@ -233,7 +256,7 @@ function MobileLeadCard({
                 href={lead.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] text-violet-400 hover:underline"
+                className="text-xs text-violet-400 hover:underline font-medium"
               >
                 Google Maps ↗
               </a>
@@ -250,15 +273,16 @@ export default function MobileLeadList({
   template,
   launchMode,
   cleanNames,
+  quotaInfo,
   onPatchLead,
-  onSendWhatsApp,
+  onLogOutreach,
   onCopyMessage,
   emptyMessage,
 }) {
   return (
-    <div className="md:hidden space-y-3">
+    <div className="md:hidden space-y-3.5">
       {leads.length === 0 ? (
-        <div className="glass-card rounded-2xl p-8 text-center text-xs text-slate-400">
+        <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-400">
           {emptyMessage}
         </div>
       ) : (
@@ -269,8 +293,9 @@ export default function MobileLeadList({
             template={template}
             launchMode={launchMode}
             cleanNames={cleanNames}
+            quotaInfo={quotaInfo}
             onPatchLead={onPatchLead}
-            onSendWhatsApp={onSendWhatsApp}
+            onLogOutreach={onLogOutreach}
             onCopyMessage={onCopyMessage}
           />
         ))

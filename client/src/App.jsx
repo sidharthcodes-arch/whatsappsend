@@ -12,6 +12,7 @@ import { WorkspaceProvider, useWorkspace } from "./context/WorkspaceContext";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import AuthPage from "./pages/AuthPage";
 import CampaignsPage from "./pages/CampaignsPage";
+import DashboardPage from "./pages/DashboardPage";
 import SettingsPage from "./pages/SettingsPage";
 import TemplatesPage from "./pages/TemplatesPage";
 import {
@@ -69,12 +70,18 @@ function computePreviewOverview(leads, logs, workspace) {
   }
 
   const todayStr = new Date().toISOString().slice(0, 10);
-  const whatsappUsed = logs.filter(
+  const wsLogs = logs.filter((log) => log.workspaceId === workspace?._id);
+  const whatsappUsed = wsLogs.filter(
     (log) =>
-      log.workspaceId === workspace?._id &&
       log.channel === "whatsapp" &&
       String(log.sentAt || "").startsWith(todayStr),
   ).length;
+
+  const dayCounts = new Map();
+  for (const log of wsLogs) {
+    const day = String(log.sentAt || "").slice(0, 10);
+    if (day) dayCounts.set(day, (dayCounts.get(day) || 0) + 1);
+  }
 
   return {
     funnel,
@@ -92,6 +99,9 @@ function computePreviewOverview(leads, logs, workspace) {
     categories: Array.from(catMap.entries())
       .map(([category, count]) => ({ category, count }))
       .sort((a, b) => b.count - a.count),
+    weeklyActivity: Array.from(dayCounts.entries())
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
   };
 }
 
@@ -99,7 +109,7 @@ function DashboardShell() {
   const { user, loading, previewMode } = useAuth();
   const { activeWorkspace } = useWorkspace();
 
-  const [activeView, setActiveView] = useState("outreach");
+  const [activeView, setActiveView] = useState("dashboard");
   const [leads, setLeads] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -116,6 +126,7 @@ function DashboardShell() {
   const [cooldownSec, setCooldownSec] = useState(0);
 
   const [filters, setFilters] = useState({
+    campaignId: "",
     area: "",
     category: "",
     status: "",
@@ -224,6 +235,9 @@ function DashboardShell() {
           return false;
         }
         if (filters.hideContacted && lead.status !== "pending") return false;
+        const leadCampId = lead.campaignId?._id || lead.campaignId || "";
+        if (filters.campaignId && leadCampId !== filters.campaignId)
+          return false;
         if (filters.area && (lead.area || "General") !== filters.area)
           return false;
         if (filters.category && lead.category !== filters.category)
@@ -302,13 +316,22 @@ function DashboardShell() {
       };
     }, [leads, filters]);
 
+  function formatImportSummary(resp) {
+    const parts = [`+${resp.insertedCount} new`, `${resp.duplicateCount} dupes`];
+    if (resp.skippedInvalid > 0) {
+      parts.push(`${resp.skippedInvalid} skipped (no valid mobile)`);
+    }
+    return parts.join(" · ");
+  }
+
   async function handleImportLeads(payload) {
     if (previewMode) {
       const state = loadPreviewState();
       const resp = importLeadsInPreview(state, activeWorkspace._id, payload);
-      const summary = `+${resp.insertedCount} new (${resp.duplicateCount} dupes skipped)`;
+      const summary = formatImportSummary(resp);
+      const targetName = resp.campaign?.name || payload.area;
       setImportBanner(summary);
-      showToast(`Imported into "${payload.area}": ${summary}`);
+      showToast(`Imported into "${targetName}": ${summary}`);
       await refreshWorkspaceData();
       return;
     }
@@ -317,9 +340,10 @@ function DashboardShell() {
       method: "POST",
       body: JSON.stringify(payload),
     });
-    const summary = `+${resp.insertedCount} new (${resp.duplicateCount} dupes skipped)`;
+    const summary = formatImportSummary(resp);
+    const targetName = resp.campaign?.name || payload.area;
     setImportBanner(summary);
-    showToast(`Imported into "${payload.area}": ${summary}`);
+    showToast(`Imported into "${targetName}": ${summary}`);
     await refreshWorkspaceData();
   }
 
@@ -359,8 +383,10 @@ function DashboardShell() {
     }, 1000);
   }
 
-  async function handleSendWhatsApp(id) {
-    startCooldown();
+  async function handleLogOutreach(id, channel = "whatsapp") {
+    if (channel === "whatsapp") {
+      startCooldown();
+    }
     if (previewMode) {
       const state = loadPreviewState();
       const idx = state.leads.findIndex((l) => l._id === id);
@@ -370,13 +396,13 @@ function DashboardShell() {
           ...cur,
           status: cur.status === "pending" ? "sent" : cur.status,
           sentCount: (cur.sentCount || 0) + 1,
-          lastChannel: "whatsapp",
+          lastChannel: channel,
           lastContactedAt: new Date().toISOString(),
         };
         state.logs = state.logs || [];
         state.logs.push({
           workspaceId: activeWorkspace._id,
-          channel: "whatsapp",
+          channel,
           sentAt: new Date().toISOString(),
         });
         savePreviewState(state);
@@ -387,7 +413,7 @@ function DashboardShell() {
 
     await apiRequest(`/api/leads/${id}/outreach`, {
       method: "POST",
-      body: JSON.stringify({ channel: "whatsapp" }),
+      body: JSON.stringify({ channel }),
     });
     await refreshWorkspaceData();
   }
@@ -510,6 +536,10 @@ function DashboardShell() {
   }
 
   const pageMeta = {
+    dashboard: [
+      "Dashboard",
+      "Track contacted vs pending leads, active campaigns, daily safety quota, and recent outreach.",
+    ],
     outreach: [
       "Outreach",
       "Upload your leads, separate Instagram & Facebook profiles, and start reaching out.",
@@ -546,11 +576,20 @@ function DashboardShell() {
       ? "No leads yet. Upload a Google Maps CSV above to get started."
       : "No leads match the current filters.";
 
+  const quotaInfo = {
+    used: overview?.dailyQuota?.whatsappUsed || 0,
+    limit:
+      overview?.dailyQuota?.whatsappLimit ||
+      activeWorkspace?.settings?.dailyWhatsAppLimit ||
+      15,
+  };
+  quotaInfo.reached = quotaInfo.used >= quotaInfo.limit;
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {toast && (
-        <div className="fixed top-4 right-4 z-50 max-w-sm bg-[#16112c] border border-violet-500/60 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+        <div className="fixed top-4 right-4 z-50 max-w-sm bg-[#16112c] text-slate-100 px-4 py-3 rounded-xl shadow-[0_14px_32px_rgba(0,0,0,0.75)] text-sm font-medium flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
@@ -562,7 +601,11 @@ function DashboardShell() {
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <MobileHeader onNavigate={setActiveView} cooldownSec={cooldownSec} />
+        <MobileHeader
+          activeView={activeView}
+          onNavigate={setActiveView}
+          cooldownSec={cooldownSec}
+        />
         <TopBar
           searchQuery={filters.search}
           onSearchChange={(v) => setFilters((f) => ({ ...f, search: v }))}
@@ -571,26 +614,26 @@ function DashboardShell() {
           onNavigate={setActiveView}
         />
 
-        <main className="flex-1 px-4 pt-4 pb-24 sm:px-5 lg:p-6 space-y-4 lg:space-y-5 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 px-4 pt-5 pb-24 sm:px-6 lg:p-7 space-y-5 lg:space-y-6 max-w-[1600px] w-full mx-auto">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 {title}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-400 mt-1 leading-relaxed">
                 {subtitle}
               </p>
             </div>
 
-            {(activeView === "outreach" || activeView === "leads") && (
-              <div className="flex items-center gap-2 shrink-0">
-                <label className="hidden md:inline text-xs font-medium text-slate-400">
+          {(activeView === "outreach" || activeView === "leads") && (
+              <div className="flex items-center gap-2.5 shrink-0">
+                <label className="hidden md:inline text-sm font-medium text-slate-400">
                   Open links in:
                 </label>
                 <select
                   value={launchMode}
                   onChange={(e) => setLaunchMode(e.target.value)}
-                  className="bg-[#130f26] border border-violet-800/60 text-xs sm:text-sm rounded-full md:rounded-xl px-3 py-2 text-white focus:outline-none focus:border-violet-500"
+                  className="bg-[#130f26] text-sm rounded-full md:rounded-xl px-3.5 py-2 text-white shadow-md focus:outline-none focus:ring-2 focus:ring-violet-500/50"
                 >
                   <option value="app">WhatsApp App</option>
                   <option value="web">WhatsApp Web</option>
@@ -599,11 +642,41 @@ function DashboardShell() {
             )}
           </div>
 
+          {activeView === "dashboard" && (
+            <DashboardPage
+              leads={leads}
+              campaigns={campaigns}
+              overview={overview}
+              onNavigate={setActiveView}
+              onOpenPendingLeads={() => {
+                setFilters((f) => ({
+                  ...f,
+                  status: "pending",
+                  hideContacted: false,
+                }));
+                setActiveView("leads");
+              }}
+              onOpenFollowupsDue={() => {
+                setFilters((f) => ({
+                  ...f,
+                  status: "followup_due",
+                  hideContacted: false,
+                }));
+                setActiveView("leads");
+              }}
+              onOpenCampaign={(campaignId) => {
+                setFilters((f) => ({ ...f, campaignId, area: "" }));
+                setActiveView("leads");
+              }}
+            />
+          )}
+
           {(activeView === "outreach" || activeView === "leads") && (
             <div className="space-y-4 lg:space-y-5">
               {activeView === "outreach" && (
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 lg:gap-5">
                   <CsvImporterCard
+                    campaigns={campaigns}
                     onImportLeads={handleImportLeads}
                     onlyMobile={onlyMobile}
                     onOnlyMobileChange={setOnlyMobile}
@@ -625,6 +698,7 @@ function DashboardShell() {
                 onChange={setFilters}
                 onReset={() =>
                   setFilters({
+                    campaignId: "",
                     area: "",
                     category: "",
                     status: "",
@@ -637,17 +711,36 @@ function DashboardShell() {
                     search: "",
                   })
                 }
+                campaigns={campaigns}
                 areas={areaOptions}
                 categories={categoryOptions}
               />
+
+              {quotaInfo.reached && (
+                <div className="bg-amber-950/70 text-amber-200 px-4 py-3 rounded-2xl text-sm shadow-md flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Daily WhatsApp safety limit reached ({quotaInfo.used}/
+                    {quotaInfo.limit} sent today). Switch to Instagram/Facebook
+                    DMs or wait until tomorrow.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("settings")}
+                    className="text-xs font-semibold text-amber-300 hover:underline"
+                  >
+                    Adjust Limit →
+                  </button>
+                </div>
+              )}
 
               <MobileLeadList
                 leads={filteredLeads}
                 template={templateText}
                 launchMode={launchMode}
                 cleanNames={cleanNames}
+                quotaInfo={quotaInfo}
                 onPatchLead={handlePatchLead}
-                onSendWhatsApp={handleSendWhatsApp}
+                onLogOutreach={handleLogOutreach}
                 onCopyMessage={handleCopyMessage}
                 emptyMessage={emptyMessage}
               />
@@ -657,8 +750,9 @@ function DashboardShell() {
                 template={templateText}
                 launchMode={launchMode}
                 cleanNames={cleanNames}
+                quotaInfo={quotaInfo}
                 onPatchLead={handlePatchLead}
-                onSendWhatsApp={handleSendWhatsApp}
+                onLogOutreach={handleLogOutreach}
                 onCopyMessage={handleCopyMessage}
                 emptyMessage={emptyMessage}
               />
@@ -670,8 +764,8 @@ function DashboardShell() {
               campaigns={campaigns}
               onCreateCampaign={handleCreateCampaign}
               onDeleteCampaign={handleDeleteCampaign}
-              onOpenCampaignLeads={(area) => {
-                setFilters((f) => ({ ...f, area }));
+              onOpenCampaignLeads={(campaignId) => {
+                setFilters((f) => ({ ...f, campaignId, area: "" }));
                 setActiveView("leads");
               }}
             />
@@ -681,7 +775,7 @@ function DashboardShell() {
             <AnalyticsPage
               overview={overview}
               onSelectArea={(area) => {
-                setFilters((f) => ({ ...f, area }));
+                setFilters((f) => ({ ...f, area, campaignId: "" }));
                 setActiveView("leads");
               }}
             />

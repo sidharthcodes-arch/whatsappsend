@@ -33,26 +33,26 @@ export default function AnalyticsPage({ overview, onSelectArea }) {
   );
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
         {cards.map(([label, val, color]) => (
-          <div key={label} className="glass-card rounded-2xl p-4">
-            <div className="text-xs text-slate-400">{label}</div>
-            <div className={`text-2xl font-bold mt-1 ${color}`}>{val}</div>
+          <div key={label} className="glass-card rounded-2xl p-5">
+            <div className="text-xs sm:text-sm text-slate-400">{label}</div>
+            <div className={`text-3xl font-bold mt-1.5 ${color}`}>{val}</div>
           </div>
         ))}
       </div>
 
-      <div className="glass-card rounded-2xl p-5 space-y-2.5">
-        <div className="flex items-center justify-between text-xs">
+      <div className="glass-card rounded-2xl p-5 space-y-3">
+        <div className="flex items-center justify-between text-sm">
           <span className="font-semibold text-white">
             Daily WhatsApp Safety Quota
           </span>
-          <span className="font-mono text-slate-300">
+          <span className="font-mono text-slate-200 font-semibold">
             {quota.whatsappUsed} / {quota.whatsappLimit} sent today
           </span>
         </div>
-        <div className="h-2 w-full rounded-full bg-[#090714] overflow-hidden">
+        <div className="h-3 w-full rounded-full soft-inset overflow-hidden">
           <div
             className={`h-full transition-all ${
               quotaPct >= 100
@@ -66,26 +66,24 @@ export default function AnalyticsPage({ overview, onSelectArea }) {
         </div>
       </div>
 
-      <div className="glass-card rounded-2xl p-5 space-y-3">
+      <div className="glass-card rounded-2xl p-5 space-y-4">
         <div>
-          <h3 className="text-sm font-semibold text-white">
-            Areas Covered
-          </h3>
-          <p className="text-xs text-slate-400">
+          <h3 className="text-base font-semibold text-white">Areas Covered</h3>
+          <p className="text-xs sm:text-sm text-slate-400">
             Click an area to jump directly to its leads.
           </p>
         </div>
 
         {areas.length === 0 ? (
-          <div className="text-xs text-slate-500">No areas loaded yet.</div>
+          <div className="text-sm text-slate-500">No areas loaded yet.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-sm">
             {areas.map((a) => (
               <button
                 key={a.area}
                 type="button"
                 onClick={() => onSelectArea(a.area)}
-                className="bg-[#090714] hover:border-violet-600 border border-violet-950/70 rounded-xl p-3.5 text-left space-y-2 transition"
+                className="soft-tile hover:bg-[#14102b] rounded-xl p-4 text-left space-y-2.5 transition"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-white truncate pr-2">
@@ -95,14 +93,14 @@ export default function AnalyticsPage({ overview, onSelectArea }) {
                     {a.total}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5 text-[11px]">
-                  <span className="px-2 py-0.5 rounded bg-[#17122b] text-slate-300">
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#17122b] text-slate-300">
                     Pending: {a.pending}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-950/70 text-emerald-300">
+                  <span className="px-2.5 py-0.5 rounded-md bg-emerald-950/70 text-emerald-300">
                     Sent: {a.sent}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-sky-950/70 text-sky-300">
+                  <span className="px-2.5 py-0.5 rounded-md bg-sky-950/70 text-sky-300">
                     Replied: {a.replied}
                   </span>
                 </div>
@@ -113,17 +111,17 @@ export default function AnalyticsPage({ overview, onSelectArea }) {
       </div>
 
       <div className="glass-card rounded-2xl p-5">
-        <h3 className="text-sm font-semibold text-white mb-3">
+        <h3 className="text-base font-semibold text-white mb-3.5">
           Top Categories
         </h3>
         {categories.length === 0 ? (
-          <div className="text-xs text-slate-500">No categories yet.</div>
+          <div className="text-sm text-slate-500">No categories yet.</div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
             {categories.map((c) => (
               <div
                 key={c.category}
-                className="flex items-center justify-between bg-[#090714] border border-violet-950/70 rounded-xl px-3.5 py-2.5"
+                className="flex items-center justify-between soft-tile rounded-xl px-4 py-3"
               >
                 <span className="truncate pr-2 text-slate-200">
                   {c.category}
