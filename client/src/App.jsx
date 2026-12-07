@@ -1,0 +1,724 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import CsvImporterCard from "./components/CsvImporterCard";
+import FiltersBar from "./components/FiltersBar";
+import LeadTable from "./components/LeadTable";
+import { MobileBottomNav, MobileHeader } from "./components/MobileNav";
+import MobileLeadList from "./components/MobileLeadList";
+import Sidebar from "./components/Sidebar";
+import TemplateCard from "./components/TemplateCard";
+import TopBar from "./components/TopBar";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { WorkspaceProvider, useWorkspace } from "./context/WorkspaceContext";
+import AnalyticsPage from "./pages/AnalyticsPage";
+import AuthPage from "./pages/AuthPage";
+import CampaignsPage from "./pages/CampaignsPage";
+import SettingsPage from "./pages/SettingsPage";
+import TemplatesPage from "./pages/TemplatesPage";
+import {
+  apiRequest,
+  importLeadsInPreview,
+  loadPreviewState,
+  savePreviewState,
+} from "./services/api";
+import { isMobileDevice, personalizeTemplate } from "./utils/whatsapp";
+
+const DEFAULT_TEMPLATE =
+  "Hi {name} team! 👋 Quick question — how are you currently handling customer inquiries and daily bookings at {name}?";
+
+function computePreviewOverview(leads, logs, workspace) {
+  const funnel = {
+    total: leads.length,
+    pending: 0,
+    sent: 0,
+    replied: 0,
+    demo: 0,
+    won: 0,
+    ignored: 0,
+    contacted: 0,
+  };
+  let hasWebsite = 0;
+  let hasInstagram = 0;
+  let hasFacebook = 0;
+  const areaMap = new Map();
+  const catMap = new Map();
+
+  for (const l of leads) {
+    if (funnel[l.status] !== undefined) funnel[l.status]++;
+    if (l.status !== "pending") funnel.contacted++;
+    if (l.socials?.website) hasWebsite++;
+    if (l.socials?.instagram) hasInstagram++;
+    if (l.socials?.facebook) hasFacebook++;
+
+    const area = l.area || "General";
+    const a = areaMap.get(area) || {
+      area,
+      total: 0,
+      pending: 0,
+      sent: 0,
+      replied: 0,
+    };
+    a.total++;
+    if (l.status === "pending") a.pending++;
+    if (l.status === "sent") a.sent++;
+    if (l.status === "replied") a.replied++;
+    areaMap.set(area, a);
+
+    if (l.category) {
+      catMap.set(l.category, (catMap.get(l.category) || 0) + 1);
+    }
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const whatsappUsed = logs.filter(
+    (log) =>
+      log.workspaceId === workspace?._id &&
+      log.channel === "whatsapp" &&
+      String(log.sentAt || "").startsWith(todayStr),
+  ).length;
+
+  return {
+    funnel,
+    channels: {
+      hasWebsite,
+      noWebsite: leads.length - hasWebsite,
+      hasInstagram,
+      hasFacebook,
+    },
+    dailyQuota: {
+      whatsappUsed,
+      whatsappLimit: workspace?.settings?.dailyWhatsAppLimit || 15,
+    },
+    areas: Array.from(areaMap.values()),
+    categories: Array.from(catMap.entries())
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count),
+  };
+}
+
+function DashboardShell() {
+  const { user, loading, previewMode } = useAuth();
+  const { activeWorkspace } = useWorkspace();
+
+  const [activeView, setActiveView] = useState("outreach");
+  const [leads, setLeads] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [overview, setOverview] = useState(null);
+
+  const [templateText, setTemplateText] = useState(DEFAULT_TEMPLATE);
+  const [launchMode, setLaunchMode] = useState(
+    isMobileDevice() ? "app" : "web",
+  );
+  const [cleanNames, setCleanNames] = useState(true);
+  const [onlyMobile, setOnlyMobile] = useState(true);
+  const [importBanner, setImportBanner] = useState("");
+  const [toast, setToast] = useState("");
+  const [cooldownSec, setCooldownSec] = useState(0);
+
+  const [filters, setFilters] = useState({
+    area: "",
+    category: "",
+    status: "",
+    websiteFilter: "all",
+    maxReviewsEnabled: true,
+    maxReviewsLimit: 200,
+    sortOrder: "pending_first",
+    hideContacted: false,
+    search: "",
+  });
+
+  const cooldownTimerRef = useRef(null);
+  const toastTimerRef = useRef(null);
+
+  function showToast(msg) {
+    setToast(msg);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(""), 3200);
+  }
+
+  async function refreshWorkspaceData() {
+    if (!user || !activeWorkspace) return;
+    if (previewMode) {
+      const state = loadPreviewState();
+      const wsLeads = state.leads.filter(
+        (l) => l.workspaceId === activeWorkspace._id,
+      );
+      const wsCampaigns = state.campaigns
+        .filter((c) => c.workspaceId === activeWorkspace._id)
+        .map((c) => {
+          const cLeads = wsLeads.filter(
+            (l) => (l.campaignId?._id || l.campaignId) === c._id,
+          );
+          return {
+            ...c,
+            stats: {
+              total: cLeads.length,
+              pending: cLeads.filter((l) => l.status === "pending").length,
+              sent: cLeads.filter((l) => l.status === "sent").length,
+              replied: cLeads.filter((l) => l.status === "replied").length,
+              won: cLeads.filter((l) => l.status === "won").length,
+            },
+          };
+        });
+      const wsTemplates = state.templates.filter(
+        (t) => t.workspaceId === activeWorkspace._id,
+      );
+      setLeads(wsLeads);
+      setCampaigns(wsCampaigns);
+      setTemplates(wsTemplates);
+      setOverview(
+        computePreviewOverview(wsLeads, state.logs || [], activeWorkspace),
+      );
+      return;
+    }
+
+    try {
+      const [leadsResp, campsResp, tplsResp, ovResp] = await Promise.all([
+        apiRequest("/api/leads?limit=500"),
+        apiRequest("/api/campaigns"),
+        apiRequest("/api/templates"),
+        apiRequest("/api/analytics/overview"),
+      ]);
+      setLeads(leadsResp.leads || []);
+      setCampaigns(campsResp.campaigns || []);
+      setTemplates(tplsResp.templates || []);
+      setOverview(ovResp);
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  useEffect(() => {
+    refreshWorkspaceData();
+  }, [user?._id, activeWorkspace?._id, previewMode]);
+
+  useEffect(() => {
+    const defMax = activeWorkspace?.settings?.defaultMaxReviews;
+    if (typeof defMax === "number") {
+      setFilters((f) => ({ ...f, maxReviewsLimit: defMax }));
+    }
+  }, [activeWorkspace?._id]);
+
+  const { areaOptions, categoryOptions, filteredLeads, hiddenByReviews } =
+    useMemo(() => {
+      const areaMap = new Map();
+      const catMap = new Map();
+      leads.forEach((l) => {
+        const a = l.area || "General";
+        areaMap.set(a, (areaMap.get(a) || 0) + 1);
+        if (l.category) catMap.set(l.category, (catMap.get(l.category) || 0) + 1);
+      });
+
+      let hiddenRev = 0;
+      const now = Date.now();
+      const q = filters.search.trim().toLowerCase();
+
+      const out = leads.filter((lead) => {
+        const revCount = lead.metrics?.reviewCount;
+        if (
+          filters.maxReviewsEnabled &&
+          typeof revCount === "number" &&
+          revCount > filters.maxReviewsLimit
+        ) {
+          hiddenRev++;
+          return false;
+        }
+        if (filters.hideContacted && lead.status !== "pending") return false;
+        if (filters.area && (lead.area || "General") !== filters.area)
+          return false;
+        if (filters.category && lead.category !== filters.category)
+          return false;
+
+        if (filters.status === "followup_due") {
+          if (
+            !lead.nextFollowupAt ||
+            new Date(lead.nextFollowupAt).getTime() > now ||
+            lead.status === "won" ||
+            lead.status === "ignored"
+          ) {
+            return false;
+          }
+        } else if (filters.status && lead.status !== filters.status) {
+          return false;
+        }
+
+        const socials = lead.socials || {};
+        if (filters.websiteFilter === "has_website" && !socials.website)
+          return false;
+        if (filters.websiteFilter === "no_website" && socials.website)
+          return false;
+        if (filters.websiteFilter === "has_instagram" && !socials.instagram)
+          return false;
+        if (filters.websiteFilter === "has_facebook" && !socials.facebook)
+          return false;
+        if (
+          filters.websiteFilter === "no_web_no_social" &&
+          (socials.website || socials.instagram || socials.facebook)
+        ) {
+          return false;
+        }
+
+        if (q) {
+          const hay =
+            `${lead.businessName} ${lead.category} ${lead.area} ${lead.address} ${lead.displayPhone} ${socials.website} ${socials.instagram} ${socials.facebook} ${lead.notes}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filters.sortOrder === "reviews_desc") {
+        out.sort(
+          (a, b) =>
+            (b.metrics?.reviewCount ?? -1) - (a.metrics?.reviewCount ?? -1),
+        );
+      } else if (filters.sortOrder === "reviews_asc") {
+        out.sort(
+          (a, b) =>
+            (a.metrics?.reviewCount ?? Number.MAX_SAFE_INTEGER) -
+            (b.metrics?.reviewCount ?? Number.MAX_SAFE_INTEGER),
+        );
+      } else if (filters.sortOrder === "rating_desc") {
+        out.sort(
+          (a, b) =>
+            (parseFloat(b.metrics?.rating) || 0) -
+            (parseFloat(a.metrics?.rating) || 0),
+        );
+      } else if (filters.sortOrder === "pending_first") {
+        out.sort(
+          (a, b) =>
+            Number(a.status !== "pending") - Number(b.status !== "pending"),
+        );
+      }
+
+      return {
+        areaOptions: Array.from(areaMap.entries()).sort((a, b) =>
+          a[0].localeCompare(b[0]),
+        ),
+        categoryOptions: Array.from(catMap.entries()).sort((a, b) =>
+          a[0].localeCompare(b[0]),
+        ),
+        filteredLeads: out,
+        hiddenByReviews: hiddenRev,
+      };
+    }, [leads, filters]);
+
+  async function handleImportLeads(payload) {
+    if (previewMode) {
+      const state = loadPreviewState();
+      const resp = importLeadsInPreview(state, activeWorkspace._id, payload);
+      const summary = `+${resp.insertedCount} new (${resp.duplicateCount} dupes skipped)`;
+      setImportBanner(summary);
+      showToast(`Imported into "${payload.area}": ${summary}`);
+      await refreshWorkspaceData();
+      return;
+    }
+
+    const resp = await apiRequest("/api/leads/import", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const summary = `+${resp.insertedCount} new (${resp.duplicateCount} dupes skipped)`;
+    setImportBanner(summary);
+    showToast(`Imported into "${payload.area}": ${summary}`);
+    await refreshWorkspaceData();
+  }
+
+  async function handlePatchLead(id, patch) {
+    if (previewMode) {
+      const state = loadPreviewState();
+      const idx = state.leads.findIndex((l) => l._id === id);
+      if (idx >= 0) {
+        state.leads[idx] = { ...state.leads[idx], ...patch };
+        savePreviewState(state);
+      }
+      await refreshWorkspaceData();
+      showToast("Updated");
+      return;
+    }
+
+    await apiRequest(`/api/leads/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+    await refreshWorkspaceData();
+    showToast("Saved");
+  }
+
+  function startCooldown() {
+    const startSec = activeWorkspace?.settings?.cooldownSec || 35;
+    setCooldownSec(startSec);
+    clearInterval(cooldownTimerRef.current);
+    cooldownTimerRef.current = setInterval(() => {
+      setCooldownSec((prev) => {
+        if (prev <= 1) {
+          clearInterval(cooldownTimerRef.current);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  }
+
+  async function handleSendWhatsApp(id) {
+    startCooldown();
+    if (previewMode) {
+      const state = loadPreviewState();
+      const idx = state.leads.findIndex((l) => l._id === id);
+      if (idx >= 0) {
+        const cur = state.leads[idx];
+        state.leads[idx] = {
+          ...cur,
+          status: cur.status === "pending" ? "sent" : cur.status,
+          sentCount: (cur.sentCount || 0) + 1,
+          lastChannel: "whatsapp",
+          lastContactedAt: new Date().toISOString(),
+        };
+        state.logs = state.logs || [];
+        state.logs.push({
+          workspaceId: activeWorkspace._id,
+          channel: "whatsapp",
+          sentAt: new Date().toISOString(),
+        });
+        savePreviewState(state);
+      }
+      await refreshWorkspaceData();
+      return;
+    }
+
+    await apiRequest(`/api/leads/${id}/outreach`, {
+      method: "POST",
+      body: JSON.stringify({ channel: "whatsapp" }),
+    });
+    await refreshWorkspaceData();
+  }
+
+  async function handleCopyMessage(lead) {
+    const msg = personalizeTemplate(templateText, lead, cleanNames);
+    try {
+      await navigator.clipboard.writeText(msg);
+      showToast(`Copied message for ${lead.businessName}`);
+    } catch {
+      showToast("Copy blocked by browser");
+    }
+  }
+
+  async function handleSaveTemplate() {
+    const title = window.prompt("Name this message template:");
+    if (!title || !title.trim()) return;
+    if (previewMode) {
+      const state = loadPreviewState();
+      state.templates.unshift({
+        _id: `tpl-${Date.now()}`,
+        workspaceId: activeWorkspace._id,
+        title: title.trim(),
+        stageTag: "Custom",
+        body: templateText,
+      });
+      savePreviewState(state);
+      await refreshWorkspaceData();
+      showToast("Template saved");
+      return;
+    }
+
+    await apiRequest("/api/templates", {
+      method: "POST",
+      body: JSON.stringify({ title: title.trim(), body: templateText }),
+    });
+    await refreshWorkspaceData();
+    showToast("Template saved");
+  }
+
+  async function handleDeleteTemplate(id) {
+    if (previewMode) {
+      const state = loadPreviewState();
+      state.templates = state.templates.filter((t) => t._id !== id);
+      savePreviewState(state);
+      await refreshWorkspaceData();
+      return;
+    }
+    await apiRequest(`/api/templates/${id}`, { method: "DELETE" });
+    await refreshWorkspaceData();
+  }
+
+  async function handleCreateCampaign(payload) {
+    if (previewMode) {
+      const state = loadPreviewState();
+      state.campaigns.unshift({
+        _id: `camp-${Date.now()}`,
+        workspaceId: activeWorkspace._id,
+        ...payload,
+        status: "active",
+      });
+      savePreviewState(state);
+      await refreshWorkspaceData();
+      showToast("Campaign created");
+      return;
+    }
+    await apiRequest("/api/campaigns", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    await refreshWorkspaceData();
+    showToast("Campaign created");
+  }
+
+  async function handleDeleteCampaign(id, name) {
+    if (!window.confirm(`Delete campaign "${name}" and its leads?`)) return;
+    if (previewMode) {
+      const state = loadPreviewState();
+      state.campaigns = state.campaigns.filter((c) => c._id !== id);
+      state.leads = state.leads.filter(
+        (l) => (l.campaignId?._id || l.campaignId) !== id,
+      );
+      savePreviewState(state);
+      await refreshWorkspaceData();
+      return;
+    }
+    await apiRequest(`/api/campaigns/${id}?deleteLeads=true`, {
+      method: "DELETE",
+    });
+    await refreshWorkspaceData();
+  }
+
+  async function handleClearAllLeads() {
+    if (!window.confirm("Delete all leads in this workspace?")) return;
+    if (previewMode) {
+      const state = loadPreviewState();
+      state.leads = state.leads.filter(
+        (l) => l.workspaceId !== activeWorkspace._id,
+      );
+      savePreviewState(state);
+      await refreshWorkspaceData();
+      showToast("Workspace leads deleted");
+      return;
+    }
+    await apiRequest("/api/leads", { method: "DELETE" });
+    await refreshWorkspaceData();
+    showToast("Workspace leads deleted");
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#070512] text-sm text-slate-400">
+        Loading Bigri Batta...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
+
+  const pageMeta = {
+    outreach: [
+      "Outreach",
+      "Upload your leads, separate Instagram & Facebook profiles, and start reaching out.",
+    ],
+    leads: [
+      "Leads",
+      "Filter by area, category, CRM status, website/socials, and review count.",
+    ],
+    campaigns: [
+      "Campaigns",
+      "Organize lead batches by city, area, and niche.",
+    ],
+    analytics: [
+      "Analytics",
+      "Daily safety quota, outreach funnel, areas covered, and top categories.",
+    ],
+    templates: [
+      "Templates",
+      "Save reusable outreach openers and follow-ups for your workspace.",
+    ],
+    settings: [
+      "Settings",
+      "Manage workspace limits, cooldowns, and switch or create workspaces.",
+    ],
+  };
+  const [title, subtitle] = pageMeta[activeView] || pageMeta.outreach;
+  const statsLabel = `${
+    filteredLeads.length === leads.length
+      ? `${leads.length} leads`
+      : `Showing ${filteredLeads.length} of ${leads.length} leads`
+  }${hiddenByReviews > 0 ? ` · ${hiddenByReviews} hidden > ${filters.maxReviewsLimit} reviews` : ""}`;
+  const emptyMessage =
+    leads.length === 0
+      ? "No leads yet. Upload a Google Maps CSV above to get started."
+      : "No leads match the current filters.";
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row">
+      {toast && (
+        <div className="fixed top-4 right-4 z-50 max-w-sm bg-[#16112c] border border-violet-500/60 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      <Sidebar
+        activeView={activeView}
+        onNavigate={setActiveView}
+        leadCount={leads.length}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <MobileHeader onNavigate={setActiveView} cooldownSec={cooldownSec} />
+        <TopBar
+          searchQuery={filters.search}
+          onSearchChange={(v) => setFilters((f) => ({ ...f, search: v }))}
+          cooldownSec={cooldownSec}
+          dailyQuota={overview?.dailyQuota}
+          onNavigate={setActiveView}
+        />
+
+        <main className="flex-1 px-4 pt-4 pb-24 sm:px-5 lg:p-6 space-y-4 lg:space-y-5 max-w-[1600px] w-full mx-auto">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                {title}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 leading-relaxed">
+                {subtitle}
+              </p>
+            </div>
+
+            {(activeView === "outreach" || activeView === "leads") && (
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="hidden md:inline text-xs font-medium text-slate-400">
+                  Open links in:
+                </label>
+                <select
+                  value={launchMode}
+                  onChange={(e) => setLaunchMode(e.target.value)}
+                  className="bg-[#130f26] border border-violet-800/60 text-xs sm:text-sm rounded-full md:rounded-xl px-3 py-2 text-white focus:outline-none focus:border-violet-500"
+                >
+                  <option value="app">WhatsApp App</option>
+                  <option value="web">WhatsApp Web</option>
+                </select>
+              </div>
+            )}
+          </div>
+
+          {(activeView === "outreach" || activeView === "leads") && (
+            <div className="space-y-4 lg:space-y-5">
+              {activeView === "outreach" && (
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 lg:gap-5">
+                  <CsvImporterCard
+                    onImportLeads={handleImportLeads}
+                    onlyMobile={onlyMobile}
+                    onOnlyMobileChange={setOnlyMobile}
+                    cleanNames={cleanNames}
+                    onCleanNamesChange={setCleanNames}
+                    statsLabel={statsLabel}
+                    importBanner={importBanner}
+                  />
+                  <TemplateCard
+                    template={templateText}
+                    onChange={setTemplateText}
+                    onSaveTemplate={handleSaveTemplate}
+                  />
+                </div>
+              )}
+
+              <FiltersBar
+                filters={filters}
+                onChange={setFilters}
+                onReset={() =>
+                  setFilters({
+                    area: "",
+                    category: "",
+                    status: "",
+                    websiteFilter: "all",
+                    maxReviewsEnabled: true,
+                    maxReviewsLimit:
+                      activeWorkspace?.settings?.defaultMaxReviews ?? 200,
+                    sortOrder: "pending_first",
+                    hideContacted: false,
+                    search: "",
+                  })
+                }
+                areas={areaOptions}
+                categories={categoryOptions}
+              />
+
+              <MobileLeadList
+                leads={filteredLeads}
+                template={templateText}
+                launchMode={launchMode}
+                cleanNames={cleanNames}
+                onPatchLead={handlePatchLead}
+                onSendWhatsApp={handleSendWhatsApp}
+                onCopyMessage={handleCopyMessage}
+                emptyMessage={emptyMessage}
+              />
+
+              <LeadTable
+                leads={filteredLeads}
+                template={templateText}
+                launchMode={launchMode}
+                cleanNames={cleanNames}
+                onPatchLead={handlePatchLead}
+                onSendWhatsApp={handleSendWhatsApp}
+                onCopyMessage={handleCopyMessage}
+                emptyMessage={emptyMessage}
+              />
+            </div>
+          )}
+
+          {activeView === "campaigns" && (
+            <CampaignsPage
+              campaigns={campaigns}
+              onCreateCampaign={handleCreateCampaign}
+              onDeleteCampaign={handleDeleteCampaign}
+              onOpenCampaignLeads={(area) => {
+                setFilters((f) => ({ ...f, area }));
+                setActiveView("leads");
+              }}
+            />
+          )}
+
+          {activeView === "analytics" && (
+            <AnalyticsPage
+              overview={overview}
+              onSelectArea={(area) => {
+                setFilters((f) => ({ ...f, area }));
+                setActiveView("leads");
+              }}
+            />
+          )}
+
+          {activeView === "templates" && (
+            <TemplatesPage
+              templates={templates}
+              onSaveCurrent={handleSaveTemplate}
+              onUseTemplate={(tpl) => {
+                setTemplateText(tpl.body);
+                setActiveView("outreach");
+              }}
+              onDeleteTemplate={handleDeleteTemplate}
+            />
+          )}
+
+          {activeView === "settings" && (
+            <SettingsPage
+              onToast={showToast}
+              onClearAllLeads={handleClearAllLeads}
+            />
+          )}
+        </main>
+      </div>
+
+      <MobileBottomNav activeView={activeView} onNavigate={setActiveView} />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <WorkspaceProvider>
+        <DashboardShell />
+      </WorkspaceProvider>
+    </AuthProvider>
+  );
+}
