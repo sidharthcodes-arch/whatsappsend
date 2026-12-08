@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
 const WORKSPACE_ROLES = ["owner", "admin", "member"];
+const WORKSPACE_STATUSES = ["active", "suspended"];
 
 const workspaceMemberSchema = new mongoose.Schema(
   {
@@ -43,6 +44,12 @@ const workspaceSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    status: {
+      type: String,
+      enum: WORKSPACE_STATUSES,
+      default: "active",
+      index: true,
+    },
     members: {
       type: [workspaceMemberSchema],
       default: [],
@@ -62,4 +69,5 @@ module.exports = {
   Workspace:
     mongoose.models.Workspace || mongoose.model("Workspace", workspaceSchema),
   WORKSPACE_ROLES,
+  WORKSPACE_STATUSES,
 };

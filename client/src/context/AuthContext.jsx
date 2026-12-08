@@ -13,18 +13,36 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [workspaces, setWorkspaces] = useState([]);
+  const [activePanel, setActivePanel] = useState("workspace");
   const [loading, setLoading] = useState(true);
   const [previewMode, setPreviewMode] = useState(false);
   const [health, setHealth] = useState({ dbConnected: false, checked: false });
+  const [publicConfig, setPublicConfig] = useState({
+    allowPublicSignup: true,
+    maintenanceMode: false,
+  });
 
   useEffect(() => {
     let cancelled = false;
     async function bootstrap() {
       try {
-        const h = await fetch(buildApiUrl("/api/health"))
-          .then((r) => r.json())
-          .catch(() => ({ ok: false, dbConnected: false }));
-        if (!cancelled) setHealth({ ...h, checked: true });
+        const [h, cfg] = await Promise.all([
+          fetch(buildApiUrl("/api/health"))
+            .then((r) => r.json())
+            .catch(() => ({ ok: false, dbConnected: false })),
+          fetch(buildApiUrl("/api/auth/public-config"))
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ]);
+        if (!cancelled) {
+          setHealth({ ...h, checked: true });
+          if (cfg) {
+            setPublicConfig({
+              allowPublicSignup: cfg.allowPublicSignup !== false,
+              maintenanceMode: Boolean(cfg.maintenanceMode),
+            });
+          }
+        }
 
         const token = getStoredToken();
         if (token && h.dbConnected) {
@@ -32,6 +50,11 @@ export function AuthProvider({ children }) {
           if (!cancelled) {
             setUser(data.user);
             setWorkspaces(data.workspaces || []);
+            setActivePanel(
+              data.user?.platformRole === "super_admin"
+                ? "super_admin"
+                : "workspace",
+            );
           }
         }
       } catch {
@@ -46,6 +69,25 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  async function refreshPublicConfig() {
+    const cfg = await fetch(buildApiUrl("/api/auth/public-config"))
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    if (cfg) {
+      setPublicConfig({
+        allowPublicSignup: cfg.allowPublicSignup !== false,
+        maintenanceMode: Boolean(cfg.maintenanceMode),
+      });
+    }
+  }
+
+  async function refreshWorkspaces() {
+    if (previewMode) return;
+    const data = await apiRequest("/api/workspaces");
+    setWorkspaces(data.workspaces || []);
+    return data.workspaces || [];
+  }
+
   async function login(email, password) {
     const data = await apiRequest("/api/auth/login", {
       method: "POST",
@@ -55,6 +97,9 @@ export function AuthProvider({ children }) {
     setPreviewMode(false);
     setUser(data.user);
     setWorkspaces(data.workspaces || []);
+    setActivePanel(
+      data.user?.platformRole === "super_admin" ? "super_admin" : "workspace",
+    );
     return data;
   }
 
@@ -67,6 +112,9 @@ export function AuthProvider({ children }) {
     setPreviewMode(false);
     setUser(data.user);
     setWorkspaces(data.workspaces || []);
+    setActivePanel(
+      data.user?.platformRole === "super_admin" ? "super_admin" : "workspace",
+    );
     return data;
   }
 
@@ -75,6 +123,7 @@ export function AuthProvider({ children }) {
     setPreviewMode(true);
     setUser(p.user);
     setWorkspaces(p.workspaces);
+    setActivePanel("workspace");
     setStoredWorkspaceId(p.workspaces[0]?._id || "");
   }
 
@@ -84,17 +133,35 @@ export function AuthProvider({ children }) {
     setPreviewMode(false);
     setUser(null);
     setWorkspaces([]);
+    setActivePanel("workspace");
+    refreshPublicConfig();
+  }
+
+  const isSuperAdmin = !previewMode && user?.platformRole === "super_admin";
+
+  function switchPanel(nextPanel) {
+    if (!isSuperAdmin) {
+      setActivePanel("workspace");
+      return;
+    }
+    setActivePanel(nextPanel === "super_admin" ? "super_admin" : "workspace");
   }
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        isSuperAdmin,
+        activePanel,
+        switchPanel,
         workspaces,
         setWorkspaces,
+        refreshWorkspaces,
         loading,
         previewMode,
         health,
+        publicConfig,
+        setPublicConfig,
         login,
         register,
         enterPreviewMode,

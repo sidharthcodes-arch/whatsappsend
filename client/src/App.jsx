@@ -15,6 +15,10 @@ import CampaignsPage from "./pages/CampaignsPage";
 import DashboardPage from "./pages/DashboardPage";
 import SettingsPage from "./pages/SettingsPage";
 import TemplatesPage from "./pages/TemplatesPage";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminWorkspacesPage from "./pages/admin/AdminWorkspacesPage";
 import {
   apiRequest,
   importLeadsInPreview,
@@ -106,14 +110,33 @@ function computePreviewOverview(leads, logs, workspace) {
 }
 
 function DashboardShell() {
-  const { user, loading, previewMode } = useAuth();
-  const { activeWorkspace } = useWorkspace();
+  const {
+    user,
+    isSuperAdmin,
+    activePanel,
+    switchPanel,
+    refreshWorkspaces,
+    setPublicConfig,
+    loading,
+    previewMode,
+  } = useAuth();
+  const { activeWorkspace, switchWorkspace } = useWorkspace();
 
   const [activeView, setActiveView] = useState("dashboard");
+  const [adminView, setAdminView] = useState("admin_dashboard");
   const [leads, setLeads] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [templates, setTemplates] = useState([]);
   const [overview, setOverview] = useState(null);
+
+  const [adminOverview, setAdminOverview] = useState(null);
+  const [adminWorkspaces, setAdminWorkspaces] = useState([]);
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminSettings, setAdminSettings] = useState({
+    allowPublicSignup: true,
+    maintenanceMode: false,
+  });
+  const [adminLoading, setAdminLoading] = useState(false);
 
   const activeTemplate = useMemo(
     () => templates.find((t) => t.isDefault) || templates[0] || null,
@@ -152,7 +175,15 @@ function DashboardShell() {
   }
 
   async function refreshWorkspaceData() {
-    if (!user || !activeWorkspace) return;
+    if (!user || !activeWorkspace || (isSuperAdmin && activePanel === "super_admin")) {
+      if (!activeWorkspace) {
+        setLeads([]);
+        setCampaigns([]);
+        setTemplates([]);
+        setOverview(null);
+      }
+      return;
+    }
     if (previewMode) {
       const state = loadPreviewState();
       const wsLeads = state.leads.filter(
@@ -188,11 +219,12 @@ function DashboardShell() {
     }
 
     try {
+      const wsOpts = { headers: { "x-workspace-id": activeWorkspace._id } };
       const [leadsResp, campsResp, tplsResp, ovResp] = await Promise.all([
-        apiRequest("/api/leads?limit=500"),
-        apiRequest("/api/campaigns"),
-        apiRequest("/api/templates"),
-        apiRequest("/api/analytics/overview"),
+        apiRequest("/api/leads?limit=500", wsOpts),
+        apiRequest("/api/campaigns", wsOpts),
+        apiRequest("/api/templates", wsOpts),
+        apiRequest("/api/analytics/overview", wsOpts),
       ]);
       setLeads(leadsResp.leads || []);
       setCampaigns(campsResp.campaigns || []);
@@ -205,7 +237,136 @@ function DashboardShell() {
 
   useEffect(() => {
     refreshWorkspaceData();
-  }, [user?._id, activeWorkspace?._id, previewMode]);
+  }, [user?._id, activeWorkspace?._id, previewMode, isSuperAdmin, activePanel]);
+
+  async function refreshAdminData() {
+    if (!isSuperAdmin) return;
+    setAdminLoading(true);
+    try {
+      const [ovResp, wsResp, usersResp, settingsResp] = await Promise.all([
+        apiRequest("/api/admin/overview"),
+        apiRequest("/api/admin/workspaces"),
+        apiRequest("/api/admin/users"),
+        apiRequest("/api/admin/settings"),
+      ]);
+      setAdminOverview(ovResp);
+      setAdminWorkspaces(wsResp.workspaces || []);
+      setAdminUsers(usersResp.users || []);
+      if (settingsResp.settings) {
+        setAdminSettings(settingsResp.settings);
+      }
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setAdminLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isSuperAdmin && activePanel === "super_admin") {
+      refreshAdminData();
+    }
+  }, [user?._id, isSuperAdmin, activePanel]);
+
+  async function handleSwitchPanel(nextPanel) {
+    switchPanel(nextPanel);
+    if (nextPanel === "workspace") {
+      await refreshWorkspaces().catch(() => {});
+    }
+  }
+
+  async function handleAdminUpdateWorkspace(workspaceId, payload) {
+    try {
+      const resp = await apiRequest(`/api/admin/workspaces/${workspaceId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      setAdminWorkspaces((prev) =>
+        prev.map((w) => (w._id === workspaceId ? resp.workspace : w)),
+      );
+      await Promise.all([refreshWorkspaces(), refreshAdminData()]);
+      showToast(
+        resp.workspace?.status === "suspended"
+          ? "Workspace suspended"
+          : "Workspace updated",
+      );
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
+  }
+
+  async function handleAdminDeleteWorkspace(workspaceId) {
+    try {
+      await apiRequest(`/api/admin/workspaces/${workspaceId}`, {
+        method: "DELETE",
+      });
+      setAdminWorkspaces((prev) => prev.filter((w) => w._id !== workspaceId));
+      await Promise.all([refreshWorkspaces(), refreshAdminData()]);
+      showToast("Workspace deleted");
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
+  }
+
+  async function handleAdminOpenWorkspace(workspaceId) {
+    await refreshWorkspaces().catch(() => {});
+    await switchWorkspace(workspaceId);
+    switchPanel("workspace");
+    setActiveView("dashboard");
+  }
+
+  async function handleAdminUpdateUser(userId, payload) {
+    try {
+      const resp = await apiRequest(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      setAdminUsers((prev) =>
+        prev.map((u) => (u._id === userId ? resp.user : u)),
+      );
+      await refreshAdminData();
+      showToast("User updated");
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
+  }
+
+  async function handleAdminDeleteUser(userId) {
+    try {
+      await apiRequest(`/api/admin/users/${userId}`, {
+        method: "DELETE",
+      });
+      setAdminUsers((prev) => prev.filter((u) => u._id !== userId));
+      await Promise.all([refreshWorkspaces(), refreshAdminData()]);
+      showToast("User deleted");
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
+  }
+
+  async function handleAdminSaveSettings(payload) {
+    try {
+      const resp = await apiRequest("/api/admin/settings", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      if (resp.settings) {
+        setAdminSettings(resp.settings);
+        setPublicConfig({
+          allowPublicSignup: resp.settings.allowPublicSignup !== false,
+          maintenanceMode: Boolean(resp.settings.maintenanceMode),
+        });
+      }
+      showToast("Global settings saved");
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
+  }
 
   useEffect(() => {
     const defMax = activeWorkspace?.settings?.defaultMaxReviews;
@@ -634,7 +795,33 @@ function DashboardShell() {
     return <AuthPage />;
   }
 
+  const isAdminPanel = isSuperAdmin && activePanel === "super_admin";
+  const currentView = isAdminPanel ? adminView : activeView;
+  const handleNavigate = (view) => {
+    if (isAdminPanel) {
+      setAdminView(view);
+    } else {
+      setActiveView(view);
+    }
+  };
+
   const pageMeta = {
+    admin_dashboard: [
+      "Super Admin Dashboard",
+      "Monitor all platform workspaces, registered users, leads, and outreach volume.",
+    ],
+    admin_workspaces: [
+      "Workspaces",
+      "View all tenant workspaces, suspend or reactivate access, open workspaces, or delete them.",
+    ],
+    admin_users: [
+      "User Management",
+      "View, edit, deactivate, or delete user accounts across the platform.",
+    ],
+    admin_settings: [
+      "Global Settings",
+      "Configure platform-wide registration and maintenance mode controls.",
+    ],
     dashboard: [
       "Dashboard",
       "Track contacted vs pending leads, active campaigns, daily safety quota, and recent outreach.",
@@ -664,7 +851,9 @@ function DashboardShell() {
       "Manage workspace limits, cooldowns, and switch or create workspaces.",
     ],
   };
-  const [title, subtitle] = pageMeta[activeView] || pageMeta.outreach;
+  const [title, subtitle] =
+    pageMeta[currentView] ||
+    (isAdminPanel ? pageMeta.admin_dashboard : pageMeta.outreach);
   const statsLabel = `${
     filteredLeads.length === leads.length
       ? `${leads.length} leads`
@@ -685,7 +874,11 @@ function DashboardShell() {
   quotaInfo.reached = quotaInfo.used >= quotaInfo.limit;
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
+    <div
+      className={`min-h-screen flex flex-col lg:flex-row ${
+        isAdminPanel ? "admin-theme" : ""
+      }`}
+    >
       {toast && (
         <div className="fixed top-4 right-4 z-50 max-w-sm bg-[#16112c] text-slate-100 px-4 py-3 rounded-xl shadow-[0_14px_32px_rgba(0,0,0,0.75)] text-sm font-medium flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
@@ -694,15 +887,18 @@ function DashboardShell() {
       )}
 
       <Sidebar
-        activeView={activeView}
-        onNavigate={setActiveView}
+        activePanel={activePanel}
+        activeView={currentView}
+        onNavigate={handleNavigate}
         leadCount={leads.length}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
         <MobileHeader
-          activeView={activeView}
-          onNavigate={setActiveView}
+          activePanel={activePanel}
+          activeView={currentView}
+          onNavigate={handleNavigate}
+          onSwitchPanel={handleSwitchPanel}
           cooldownSec={cooldownSec}
         />
         <TopBar
@@ -710,7 +906,8 @@ function DashboardShell() {
           onSearchChange={(v) => setFilters((f) => ({ ...f, search: v }))}
           cooldownSec={cooldownSec}
           dailyQuota={overview?.dailyQuota}
-          onNavigate={setActiveView}
+          onNavigate={handleNavigate}
+          onSwitchPanel={handleSwitchPanel}
         />
 
         <main className="flex-1 px-4 pt-5 pb-24 sm:px-6 lg:p-7 space-y-5 lg:space-y-6 max-w-[1600px] w-full mx-auto">
@@ -724,7 +921,9 @@ function DashboardShell() {
               </p>
             </div>
 
-          {(activeView === "outreach" || activeView === "leads") && (
+          {!isAdminPanel &&
+            activeWorkspace &&
+            (activeView === "outreach" || activeView === "leads") && (
               <div className="flex items-center gap-2.5 shrink-0">
                 <label className="hidden md:inline text-sm font-medium text-slate-400">
                   Open links in:
@@ -741,7 +940,107 @@ function DashboardShell() {
             )}
           </div>
 
-          {activeView === "dashboard" && (
+          {isAdminPanel ? (
+            <>
+              {adminView === "admin_dashboard" && (
+                <AdminDashboardPage
+                  overview={adminOverview}
+                  loading={adminLoading}
+                  onRefresh={refreshAdminData}
+                  onNavigate={setAdminView}
+                />
+              )}
+
+              {adminView === "admin_workspaces" && (
+                <AdminWorkspacesPage
+                  workspaces={adminWorkspaces}
+                  loading={adminLoading}
+                  onRefresh={refreshAdminData}
+                  onUpdateWorkspace={handleAdminUpdateWorkspace}
+                  onDeleteWorkspace={handleAdminDeleteWorkspace}
+                  onOpenInWorkspacePanel={handleAdminOpenWorkspace}
+                />
+              )}
+
+              {adminView === "admin_users" && (
+                <AdminUsersPage
+                  users={adminUsers}
+                  currentUserId={user?._id}
+                  loading={adminLoading}
+                  onRefresh={refreshAdminData}
+                  onUpdateUser={handleAdminUpdateUser}
+                  onDeleteUser={handleAdminDeleteUser}
+                />
+              )}
+
+              {adminView === "admin_settings" && (
+                <AdminSettingsPage
+                  settings={adminSettings}
+                  loading={adminLoading}
+                  onSave={handleAdminSaveSettings}
+                />
+              )}
+            </>
+          ) : !activeWorkspace ? (
+            <div className="space-y-5">
+              <div className="glass-card rounded-2xl p-6 sm:p-8 space-y-4 max-w-xl">
+                <h3 className="text-lg font-semibold text-white">
+                  No Workspaces Found
+                </h3>
+                <p className="text-sm text-slate-400 leading-relaxed">
+                  There are no workspaces on the platform yet. Create a
+                  workspace separately or switch back to the Super Admin Panel.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {isSuperAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchPanel("super_admin")}
+                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-sm font-semibold shadow-md transition"
+                    >
+                      Back to Super Admin Panel
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("settings")}
+                    className="px-4 py-2.5 rounded-xl bg-[#130f26] hover:bg-violet-950/60 text-slate-200 text-sm font-semibold shadow-md transition"
+                  >
+                    Create Workspace in Settings
+                  </button>
+                </div>
+              </div>
+              {activeView === "settings" && (
+                <SettingsPage
+                  onToast={showToast}
+                  onClearAllLeads={handleClearAllLeads}
+                />
+              )}
+            </div>
+          ) : (
+            <>
+              {isSuperAdmin && activeWorkspace?.status === "suspended" && (
+                <div className="bg-amber-950/70 text-amber-200 px-4 py-3 rounded-2xl text-sm shadow-md flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Viewing suspended workspace{" "}
+                    <strong>{activeWorkspace.name}</strong>. Standard members
+                    cannot access it until reactivated in Super Admin →
+                    Workspaces.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSwitchPanel("super_admin");
+                      setAdminView("admin_workspaces");
+                    }}
+                    className="text-xs font-semibold text-amber-300 hover:underline"
+                  >
+                    Manage in Super Admin →
+                  </button>
+                </div>
+              )}
+
+              {activeView === "dashboard" && (
             <DashboardPage
               leads={leads}
               campaigns={campaigns}
@@ -908,10 +1207,16 @@ function DashboardShell() {
               onClearAllLeads={handleClearAllLeads}
             />
           )}
+            </>
+          )}
         </main>
       </div>
 
-      <MobileBottomNav activeView={activeView} onNavigate={setActiveView} />
+      <MobileBottomNav
+        activePanel={activePanel}
+        activeView={currentView}
+        onNavigate={handleNavigate}
+      />
     </div>
   );
 }

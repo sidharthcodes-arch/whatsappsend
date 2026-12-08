@@ -2,7 +2,7 @@ const workspaceService = require("../services/workspace.service");
 const { asyncHandler } = require("../utils/asyncHandler");
 
 const listWorkspaces = asyncHandler(async (req, res) => {
-  const workspaces = await workspaceService.listUserWorkspaces(req.user._id);
+  const workspaces = await workspaceService.listUserWorkspaces(req.user);
   res.json({ workspaces });
 });
 

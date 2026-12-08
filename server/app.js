@@ -12,6 +12,7 @@ const campaignRoutes = require("./routes/campaign.routes");
 const leadRoutes = require("./routes/lead.routes");
 const templateRoutes = require("./routes/template.routes");
 const analyticsRoutes = require("./routes/analytics.routes");
+const adminRoutes = require("./routes/admin.routes");
 
 const app = express();
 
@@ -19,6 +20,8 @@ app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN
       ? process.env.CLIENT_ORIGIN.split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
       : true,
     credentials: true,
   }),
@@ -63,6 +66,7 @@ app.use("/api/campaigns", campaignRoutes);
 app.use("/api/leads", leadRoutes);
 app.use("/api/templates", templateRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Serve built React frontend in production if present
 const clientDistDir = path.join(__dirname, "..", "client", "dist");

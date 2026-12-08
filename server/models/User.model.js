@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 
+const PLATFORM_ROLES = ["user", "super_admin"];
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -21,6 +23,16 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    platformRole: {
+      type: String,
+      enum: PLATFORM_ROLES,
+      default: "user",
+      index: true,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
     defaultWorkspaceId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Workspace",
@@ -32,4 +44,5 @@ const userSchema = new mongoose.Schema(
 
 module.exports = {
   User: mongoose.models.User || mongoose.model("User", userSchema),
+  PLATFORM_ROLES,
 };

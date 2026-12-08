@@ -41,6 +41,8 @@ erDiagram
 | `name` | `String` | required, trim, max `100` | Display name |
 | `email` | `String` | required, unique, lowercase, trim | Indexed |
 | `passwordHash` | `String` | required, `select: false` | Excluded from queries unless explicitly selected |
+| `platformRole` | `String` | enum `["user", "super_admin"]`, default `"user"`, indexed | Platform-level role (`SUPER_ADMIN_EMAILS` bootstrap supported) |
+| `isActive` | `Boolean` | default `true` | Account status; deactivated users cannot log in or call APIs |
 | `defaultWorkspaceId` | `ObjectId` | ref `Workspace`, default `null` | Last active workspace |
 | `createdAt` / `updatedAt` | `Date` | Mongoose `timestamps: true` | Audit timestamps |
 
@@ -55,6 +57,7 @@ erDiagram
 | `name` | `String` | required, trim, max `80` | Workspace title |
 | `slug` | `String` | required, unique, trim, lowercase | URL-safe identifier |
 | `ownerId` | `ObjectId` | ref `User`, required, indexed | Creator/owner |
+| `status` | `String` | enum `["active", "suspended"]`, default `"active"`, indexed | Suspended workspaces are blocked for regular members |
 | `members` | `[Subdoc]` | default `[]`, `_id: false` | `{ userId (ref User), role ("owner" \| "admin" \| "member"), joinedAt }` |
 | `settings.dailyWhatsAppLimit` | `Number` | default `15`, min `1`, max `500` | Daily WhatsApp anti-ban threshold |
 | `settings.cooldownSec` | `Number` | default `35`, min `5`, max `300` | Cooldown timer between WhatsApp sends |
@@ -159,6 +162,22 @@ erDiagram
 - `{ workspaceId: 1, sentAt: -1 }`
 - `{ workspaceId: 1, channel: 1, sentAt: -1 }`
 - `{ leadId: 1 }`
+
+---
+
+### 3.7 `GlobalSettings` (`server/models/GlobalSettings.model.js`)
+Singleton platform-wide configuration document (`key: "global"`), managed via Super Admin Panel (`/api/admin/settings`) and read publicly via `GET /api/auth/public-config`:
+
+| Field | Type | Constraints / Default | Notes |
+|---|---|---|---|
+| `_id` | `ObjectId` | PK | |
+| `key` | `String` | required, unique, default `"global"` | Singleton key |
+| `allowPublicSignup` | `Boolean` | default `true` | Controls `/api/auth/register` for non-super-admin users |
+| `maintenanceMode` | `Boolean` | default `false` | Blocks non-super-admin logins & API calls with `503` when `true` |
+| `updatedBy` | `ObjectId` | ref `User`, default `null` | Last Super Admin who modified settings |
+| `createdAt` / `updatedAt` | `Date` | `timestamps: true` | Audit timestamps |
+
+**Indexes:** `{ key: 1 }` (`unique: true`).
 
 ---
 

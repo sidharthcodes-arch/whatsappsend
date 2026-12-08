@@ -19,6 +19,7 @@ export function WorkspaceProvider({ children }) {
   useEffect(() => {
     if (!user || workspaces.length === 0) {
       setActiveWorkspaceId("");
+      setStoredWorkspaceId("");
       return;
     }
     const stored = getStoredWorkspaceId();
@@ -27,9 +28,13 @@ export function WorkspaceProvider({ children }) {
       workspaces.find((w) => w._id === user.defaultWorkspaceId) ||
       workspaces[0];
 
-    if (valid && valid._id !== activeWorkspaceId) {
-      setActiveWorkspaceId(valid._id);
-      setStoredWorkspaceId(valid._id);
+    if (valid) {
+      if (valid._id !== activeWorkspaceId) {
+        setActiveWorkspaceId(valid._id);
+      }
+      if (stored !== valid._id) {
+        setStoredWorkspaceId(valid._id);
+      }
     }
   }, [user, workspaces]);
 

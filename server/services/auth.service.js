@@ -6,6 +6,8 @@ const { Template } = require("../models/Template.model");
 const { ApiError } = require("../utils/asyncHandler");
 const { signAuthToken } = require("../utils/token");
 const { slugify } = require("../utils/normalize");
+const { isSuperAdminEmail } = require("../utils/superAdmin");
+const { getGlobalSettings } = require("./globalSettings.service");
 
 const DEFAULT_TEMPLATES = [
   {
@@ -25,9 +27,34 @@ function sanitizeUser(userDoc) {
     _id: userDoc._id,
     name: userDoc.name,
     email: userDoc.email,
+    platformRole: userDoc.platformRole || "user",
+    isActive: userDoc.isActive !== false,
     defaultWorkspaceId: userDoc.defaultWorkspaceId,
     createdAt: userDoc.createdAt,
   };
+}
+
+async function syncSuperAdminRoleIfNeeded(userDoc) {
+  if (!userDoc) return userDoc;
+  if (
+    isSuperAdminEmail(userDoc.email) &&
+    (userDoc.platformRole !== "super_admin" || userDoc.isActive === false)
+  ) {
+    await User.findByIdAndUpdate(userDoc._id, {
+      $set: { platformRole: "super_admin", isActive: true },
+    });
+    userDoc.platformRole = "super_admin";
+    userDoc.isActive = true;
+  }
+  return userDoc;
+}
+
+async function fetchAccessibleWorkspaces(userDoc) {
+  const query =
+    userDoc.platformRole === "super_admin"
+      ? {}
+      : { "members.userId": userDoc._id };
+  return Workspace.find(query).sort({ createdAt: 1 }).lean();
 }
 
 function createUniqueWorkspaceSlug(baseName) {
@@ -63,6 +90,22 @@ async function registerUser({ name, email, password, workspaceName }) {
     throw new ApiError(400, "Password must be at least 6 characters.");
   }
 
+  const isSuperAdminBootstrap = isSuperAdminEmail(cleanEmail);
+  const globalSettings = await getGlobalSettings();
+
+  if (!isSuperAdminBootstrap && globalSettings.maintenanceMode) {
+    throw new ApiError(
+      503,
+      "Platform is currently under maintenance. Please try again later.",
+    );
+  }
+  if (!isSuperAdminBootstrap && !globalSettings.allowPublicSignup) {
+    throw new ApiError(
+      403,
+      "Public signups are currently disabled by the administrator.",
+    );
+  }
+
   const existing = await User.findOne({ email: cleanEmail }).lean();
   if (existing) {
     throw new ApiError(409, "An account with this email already exists.");
@@ -73,24 +116,30 @@ async function registerUser({ name, email, password, workspaceName }) {
     name: cleanName,
     email: cleanEmail,
     passwordHash,
+    platformRole: isSuperAdminBootstrap ? "super_admin" : "user",
+    isActive: true,
   });
 
-  const slug = createUniqueWorkspaceSlug(cleanWorkspaceName);
-  const workspace = await Workspace.create({
-    name: cleanWorkspaceName,
-    slug,
-    ownerId: user._id,
-    members: [{ userId: user._id, role: "owner" }],
-  });
+  if (!isSuperAdminBootstrap) {
+    const slug = createUniqueWorkspaceSlug(cleanWorkspaceName);
+    const workspace = await Workspace.create({
+      name: cleanWorkspaceName,
+      slug,
+      ownerId: user._id,
+      members: [{ userId: user._id, role: "owner" }],
+    });
 
-  user.defaultWorkspaceId = workspace._id;
-  await user.save();
-  await seedWorkspaceTemplates(workspace._id, user._id);
+    user.defaultWorkspaceId = workspace._id;
+    await user.save();
+    await seedWorkspaceTemplates(workspace._id, user._id);
+  }
+
+  const workspaces = await fetchAccessibleWorkspaces(user);
 
   return {
     token: signAuthToken(user._id),
     user: sanitizeUser(user),
-    workspaces: [workspace.toObject()],
+    workspaces,
   };
 }
 
@@ -114,9 +163,24 @@ async function loginUser({ email, password }) {
     throw new ApiError(401, "Invalid email or password.");
   }
 
-  const workspaces = await Workspace.find({ "members.userId": user._id })
-    .sort({ createdAt: 1 })
-    .lean();
+  await syncSuperAdminRoleIfNeeded(user);
+
+  if (user.isActive === false) {
+    throw new ApiError(
+      403,
+      "Your account has been deactivated. Please contact the administrator.",
+    );
+  }
+
+  const globalSettings = await getGlobalSettings();
+  if (globalSettings.maintenanceMode && user.platformRole !== "super_admin") {
+    throw new ApiError(
+      503,
+      "Platform is currently under maintenance. Please try again later.",
+    );
+  }
+
+  const workspaces = await fetchAccessibleWorkspaces(user);
 
   return {
     token: signAuthToken(user._id),
@@ -126,9 +190,7 @@ async function loginUser({ email, password }) {
 }
 
 async function getCurrentUserProfile(user) {
-  const workspaces = await Workspace.find({ "members.userId": user._id })
-    .sort({ createdAt: 1 })
-    .lean();
+  const workspaces = await fetchAccessibleWorkspaces(user);
 
   return {
     user: sanitizeUser(user),
@@ -142,4 +204,6 @@ module.exports = {
   getCurrentUserProfile,
   createUniqueWorkspaceSlug,
   seedWorkspaceTemplates,
+  sanitizeUser,
+  syncSuperAdminRoleIfNeeded,
 };

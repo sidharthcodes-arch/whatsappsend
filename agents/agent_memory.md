@@ -55,12 +55,12 @@ Every AI agent working on this repository **must** follow these rules before and
 - **Styling:** Tailwind CSS `^3.4.17` (`darkMode: "class"`), `autoprefixer ^10.4.20`, `postcss ^8.4.49`, custom dark glassmorphism utility classes in `client/src/index.css`.
 - **Icons:** `lucide-react ^0.469.0`.
 - **State & Auth:** React Context (`AuthContext.jsx`, `WorkspaceContext.jsx`) + `services/api.js` using `VITE_API_URL` (via `buildApiUrl(path)`) + `localStorage` (`token`, active `workspaceId`, and Local Preview fallback state).
-- **Routing:** View-state navigation inside `App.jsx` (`dashboard`, `outreach`, `leads`, `campaigns`, `templates`, `analytics`, `settings`) with `client/vercel.json` SPA rewrite (`/(.*)` → `/index.html`).
+- **Routing:** Dual-panel view-state navigation inside `App.jsx`: Workspace Panel (`dashboard`, `outreach`, `leads`, `campaigns`, `templates`, `analytics`, `settings`) and Super Admin Panel (`admin_dashboard`, `admin_workspaces`, `admin_users`, `admin_settings`), with `client/vercel.json` SPA rewrite (`/(.*)` → `/index.html`).
 
 ### Backend (`server/`)
 - **Runtime & Framework:** Node.js + Express `^4.21.2` (CommonJS), `dotenv ^16.4.7`, `cors ^2.8.5`.
 - **Architecture:** Express MVC (`routes/` → `controllers/` → `services/` → `models/`), centralized `asyncHandler` + `ApiError` error middleware.
-- **Auth & Security:** `jsonwebtoken ^9.0.2` (JWT Bearer token), `bcryptjs ^2.4.3`, `protect` auth middleware, `requireWorkspace` / `requireWorkspaceAdmin` multi-tenant middleware (`x-workspace-id` header or user's `defaultWorkspaceId`).
+- **Auth & Security:** `jsonwebtoken ^9.0.2` (JWT Bearer token), `bcryptjs ^2.4.3`, `protect` + `requireSuperAdmin` auth middleware, `requireWorkspace` / `requireWorkspaceAdmin` multi-tenant middleware (`x-workspace-id` header or user's `defaultWorkspaceId`).
 
 ### Database
 - **MongoDB** via **Mongoose `^8.9.5`**, using cached connection pooling (`global.__bigriBattaMongo` in `server/config/db.js`, `maxPoolSize: 10`, `bufferCommands: false`).
@@ -87,6 +87,7 @@ Every AI agent working on this repository **must** follow these rules before and
 | **DB-Synced Templates & Explicit Edit/Save** | `Template.isDefault` persisted in MongoDB; synced dropdown in Outreach (`TemplateCard.jsx`) + `Set as Default` / `Default` badge in `TemplatesPage.jsx`; view mode locked until clicking **Edit** → **Save Changes**; quick **Copy** button in Outreach | `[IMPLEMENTED]` | Commit `dcb3f85` + `78db66d` pushed to `main`; Heroku manual deploy needed for `/api/templates/:id/default` if auto-deploy not enabled |
 | **Analytics & Dashboard** | Funnel counts, area breakdown, channel counts, daily sends, top categories, follow-up due tracking | `[IMPLEMENTED]` | Powered by `/api/analytics/overview` |
 | **Mobile Responsive UI** | `MobileHeader` + `MobileBottomNav` (`lg:hidden`), `MobileLeadList` card layout (`md:hidden`), `whatsapp://send` native deep-links | `[IMPLEMENTED]` | Web app works on phones; Chrome scraper extension requires desktop Chrome |
+| **Super Admin Control Plane (Two-Panel SaaS Shell)** | `User.platformRole` (`super_admin` via `SUPER_ADMIN_EMAILS` or admin promotion), TopBar/MobileHeader panel switcher (`Super Admin Panel` ↔ `Workspace Panel`), Super Admin defaults to Admin Dashboard, accesses all workspaces in Workspace Panel, and manages Dashboard, Workspaces (suspend/activate/delete/open), Users (edit/deactivate/delete with self-protection), and Global Settings (`allowPublicSignup`, `maintenanceMode`) | `[IMPLEMENTED]` | Requires `SUPER_ADMIN_EMAILS` env var & Heroku redeploy; global API keys/enrichment controls deferred to later phase |
 | **Automated IG/FB Enrichment + Quota Tracker + Serper Email Alert** | Website HTML crawl + Brave / Serper / SerpApi waterfall with `ApiQuotaUsage` daily & period caps, Serper exhaustion alert email, and `Find IG`/`Find FB` Google links fallback | `[PLANNED]` | Documented in `agents/implementation_plan.md`; awaiting open decisions & implementation |
 
 ---
@@ -96,11 +97,8 @@ Every AI agent working on this repository **must** follow these rules before and
 Defined in `client/index.html`, `client/src/index.css`, and `client/tailwind.config.js`:
 
 - **Theme & Palette:** Dark mode enforced (`<html lang="en" class="dark">`, `:root { color-scheme: dark; }`):
-  - Page background: `#070512`
-  - Inset inputs / dark surfaces: `#0a0817` (`.soft-inset`)
-  - Sidebar & scrollbar track: `#0c091a` (`.sidebar-glow`)
-  - Tile surfaces: `#0c091c` (`.soft-tile`)
-  - Primary brand accents: `#7c3aed` → `#5b21b6` (`.nav-active`, gradient `from-violet-600 to-indigo-600`)
+  - **Workspace Panel:** Page background `#070512`, inset `#0a0817` (`.soft-inset`), sidebar `#0c091a` (`.sidebar-glow`), tiles `#0c091c` (`.soft-tile`), primary brand accents `#7c3aed` → `#5b21b6` (`.nav-active`).
+  - **Super Admin Panel (`.admin-theme`):** Deep midnight cobalt `#050915` canvas, `#080e1f` sidebar, `#0b1326` tiles, `#060b18` inset, and electric cyan → indigo → logo-orchid `.nav-active` (`#0284c7 → #4338ca → #a21caf`).
   - Status accents: emerald (Sent / Default / OK), sky (Replied), violet (Demo / Tags), amber (Won / Warnings / Ratings), rose (Errors / Delete), pink (Instagram badges), blue (Facebook badges).
 - **Surface & Elevation Pattern:** **Shadow-first glassmorphism** (`.glass-card`, `.soft-tile`, `.soft-inset`) using subtle `rgba(255,255,255,0.03–0.05)` top inset highlights and soft dark drop shadows rather than harsh 1px borders.
 - **Typography:** `"Inter", system-ui, -apple-system, sans-serif`, `15px` base font, `1.55` line-height.
@@ -132,6 +130,11 @@ Defined in `client/index.html`, `client/src/index.css`, and `client/tailwind.con
    - Creating the first template or calling `PATCH /api/templates/:id/default` atomically sets `isDefault: true` on that template and `false` on sibling templates in the workspace.
    - Deleting the default template promotes the newest remaining workspace template to `isDefault: true`.
    - Supported template placeholders: `{name}`, `{category}`, `{area}`, `{rating}`, `{reviews}`, `{website}`, `{instagram}`, `{facebook}`, `{address}`.
+6. **Super Admin & Global Controls (`server/services/admin.service.js`, `globalSettings.service.js`):**
+   - `SUPER_ADMIN_EMAILS` automatically promotes matching accounts to `platformRole: "super_admin"` on register/login/request and skips auto-creating a personal workspace at registration.
+   - On login, `super_admin` defaults to **Super Admin Panel**; switching to **Workspace Panel** via the TopBar/MobileHeader dropdown grants access to switch across **all** workspaces on the platform (`requireWorkspace` bypasses `members` check for `super_admin`).
+   - Super Admins cannot delete, deactivate, or demote themselves (and accounts listed in `SUPER_ADMIN_EMAILS` are also protected from demotion/deactivation/deletion).
+   - `GlobalSettings.allowPublicSignup` gates `/api/auth/register` for non-super-admin accounts; `GlobalSettings.maintenanceMode` returns `503` for non-super-admin logins and protected API requests while leaving Super Admin login and `/api/admin/*` operational.
 
 ---
 
@@ -139,12 +142,13 @@ Defined in `client/index.html`, `client/src/index.css`, and `client/tailwind.con
 
 Full field-by-field schema documentation lives in **[`agents/db_architecture.md`](./db_architecture.md)**. Summary of collections in `server/models/`:
 
-- **`User` (`User.model.js`):** `name`, `email` (`unique`), `passwordHash` (`select: false`), `defaultWorkspaceId` (`ref: Workspace`).
-- **`Workspace` (`Workspace.model.js`):** `name`, `slug` (`unique`), `ownerId` (`ref: User`), `members[]` (`userId`, `role`), `settings` (`dailyWhatsAppLimit`, `cooldownSec`, `defaultMaxReviews`).
+- **`User` (`User.model.js`):** `name`, `email` (`unique`), `passwordHash` (`select: false`), `platformRole` (`user|super_admin`), `isActive`, `defaultWorkspaceId` (`ref: Workspace`).
+- **`Workspace` (`Workspace.model.js`):** `name`, `slug` (`unique`), `ownerId` (`ref: User`), `status` (`active|suspended`), `members[]` (`userId`, `role`), `settings` (`dailyWhatsAppLimit`, `cooldownSec`, `defaultMaxReviews`).
 - **`Campaign` (`Campaign.model.js`):** `workspaceId`, `name`, `area`, `niche`, `description`, `status` (`active|paused|completed`), `createdBy`. Compound unique index: `{ workspaceId: 1, name: 1 }`.
 - **`Lead` (`Lead.model.js`):** `workspaceId`, `campaignId`, `phone`, `displayPhone`, `waPhone`, `businessName`, `category`, `area`, `socials.{website,instagram,facebook}`, `metrics.{rating,reviews,reviewCount}`, `address`, `mapsUrl`, `status` (`pending|sent|replied|demo|won|ignored`), `notes`, `sentCount`, `lastChannel`, `lastContactedAt`, `nextFollowupAt`, `createdBy`. Compound unique index: `{ workspaceId: 1, phone: 1 }`.
 - **`Template` (`Template.model.js`):** `workspaceId`, `title`, `body`, `stageTag`, `isDefault`, `createdBy`. Indexes: `{ workspaceId: 1 }`, `{ workspaceId: 1, isDefault: 1 }`.
 - **`OutreachLog` (`OutreachLog.model.js`):** `workspaceId`, `leadId`, `campaignId`, `userId`, `channel` (`whatsapp|instagram|facebook|email`), `templateId`, `note`, `sentAt`.
+- **`GlobalSettings` (`GlobalSettings.model.js`):** Singleton (`key: "global"`) storing `allowPublicSignup`, `maintenanceMode`, `updatedBy`.
 - **`ApiQuotaUsage` (`[PLANNED]`):** Deployment-global `{ provider, periodKey }` unique counter for `brave` (`YYYY-MM`), `serper` (`lifetime`), and `serpapi` (`YYYY-MM`) with daily pacing & alert flags.
 
 **Migration Notes:** Existing templates created before `isDefault` was added default to `isDefault: false` (`App.jsx` gracefully falls back to `templates[0]` until one is marked default or newly created).
@@ -172,7 +176,7 @@ Full field-by-field schema documentation lives in **[`agents/db_architecture.md`
   ```
 
 ### Required Environment Variables (Names Only — Never Commit Real Values)
-- **Server (`server/.env.example`):** `PORT` (do not set on Heroku; injected automatically), `NODE_ENV`, `CLIENT_ORIGIN` (comma-separated frontend origins, no spaces), `MONGODB_URI` (must include DB path `/bigri_batta` before `?`), `JWT_SECRET`, `JWT_EXPIRES_IN`.
+- **Server (`server/.env.example`):** `PORT` (do not set on Heroku; injected automatically), `NODE_ENV`, `CLIENT_ORIGIN` (comma-separated frontend origins), `MONGODB_URI` (must include DB path `/bigri_batta` before `?`), `JWT_SECRET`, `JWT_EXPIRES_IN`, `SUPER_ADMIN_EMAILS` (comma-separated emails promoted to `super_admin`).
 - **Client (`client/.env.example`):** `VITE_API_URL` (blank locally; set to Heroku base URL without trailing slash on Vercel).
 
 ### Verification & Testing Procedures
@@ -211,12 +215,12 @@ Full field-by-field schema documentation lives in **[`agents/db_architecture.md`
   - Full-stack Bigri Batta SaaS app (`server/` + `client/`) committed and pushed up to `78db66d`.
   - MongoDB Atlas `Bigri-batta-db`, Heroku `bigri-batta-api`, and Vercel `whatsappsend-beta.vercel.app` (with `Root Directory = client` & `Vite` preset) provisioned and verified (`/api/health` returned `dbConnected: true`).
   - Inline template editing (`13edc7f`), DB-synced default template selection + Outreach dropdown + locked Edit/Save flow (`dcb3f85`), and Outreach quick Copy button (`78db66d`).
-  - Architecture & plan docs created in `agents/db_architecture.md`, `agents/implementation_plan.md`, and `agents/agent_memory.md`.
+  - Architecture & plan docs created in `agents/db_architecture.md`, `agents/implementation_plan.md`, and `agents/agent_memory.md` (committed at `36d9697`).
+  - Super Admin v1 (two-panel top-navbar switcher, `.admin-theme` palette, `User.platformRole` + `isActive`, `Workspace.status`, `GlobalSettings`, `/api/admin/*`, and `AdminDashboardPage` / `AdminWorkspacesPage` / `AdminUsersPage` / `AdminSettingsPage`) implemented and verified with `node -c` + `vite build`.
 - **In Progress / Unverified in Production:**
-  - Commit `dcb3f85` + `78db66d` backend changes (`PATCH /api/templates/:id/default`) require Heroku manual redeploy unless Heroku Automatic Deploys was enabled (`[UNVERIFIED WHETHER DEPLOYED TO HEROKU YET]`).
+  - Super Admin v1 + `CLIENT_ORIGIN` trim changes pushed to `main`; requires `SUPER_ADMIN_EMAILS` config var on Heroku and Heroku manual redeploy (`[UNVERIFIED IN PRODUCTION YET]`).
 - **Known Limitations & Technical Debt:**
   - Legacy root files (`whatsappsend/index.html`, `whatsappsend/scraper.js`, empty `whatsappsend/extension/`) and `server/vercel.json` remain in repo as unused clutter.
-  - `server/app.js` uses `process.env.CLIENT_ORIGIN.split(",")` without `.map(s => s.trim())` — whitespace after commas breaks CORS origin matching.
   - `App.jsx` fetches `/api/leads?limit=500` hardcoded; workspaces exceeding 500 leads will need pagination UI.
   - No automated test suite (`jest` / `vitest`) exists yet.
 
@@ -225,8 +229,8 @@ Full field-by-field schema documentation lives in **[`agents/db_architecture.md`
 ## 10. Pending Tasks and Roadmap
 
 ### Immediate Tasks
-1. Confirm Heroku `bigri-batta-api` has deployed commit `dcb3f85`+ so `PATCH /api/templates/:id/default` works live on `whatsappsend-beta.vercel.app`.
-2. Resolve the architecture/design choices for the **Super Admin control plane** and **Social Handle Enrichment & Quota Tracker** (`agents/implementation_plan.md`) before coding:
+1. Set `SUPER_ADMIN_EMAILS` in local `server/.env` and Heroku Config Vars, then commit/push and deploy both Vercel (`client/`) and Heroku (`server/`).
+2. Resolve the architecture/design choices for **Social Handle Enrichment & Quota Tracker** (`agents/implementation_plan.md`) + future encrypted API key management in Super Admin before coding enrichment:
    - Provider order (`Brave → Serper → SerpApi` vs `Serper → Brave → SerpApi`).
    - `ENRICH_DAILY_LIMIT` value (e.g., `50/day`, `100/day`, or unlimited up to monthly caps).
    - Limit-alert email transport (`Resend` HTTPS API vs `Gmail SMTP`).
@@ -270,7 +274,8 @@ Full field-by-field schema documentation lives in **[`agents/db_architecture.md`
 | 2026-12-08 | `13edc7f` | Added inline Edit/Save UI on saved template cards and extracted shared `TemplateTokenPills` | `client/src/pages/TemplatesPage.jsx`, `client/src/components/TemplateTokenPills.jsx`, `client/src/App.jsx` | Frontend-only |
 | 2026-12-08 | `dcb3f85` | Added DB-level `Template.isDefault`, `PATCH /api/templates/:id/default`, Outreach template dropdown, shared `TemplateEditorForm`, and locked Edit→Save UX across both pages | `server/models/Template.model.js`, `server/services/template.service.js`, `server/controllers/template.controller.js`, `server/routes/template.routes.js`, `client/src/components/TemplateCard.jsx`, `TemplateEditorForm.jsx`, `TemplatesPage.jsx`, `App.jsx` | Existing templates default to `isDefault: false`; Heroku backend redeploy required |
 | 2026-12-08 | `78db66d` | Added quick **Copy** button to Outreach `TemplateCard` and shared `copyToClipboard` helper | `client/src/components/TemplateCard.jsx`, `client/src/App.jsx` | Frontend-only |
-| 2026-12-08 | `docs(agents)` | Created `agents/db_architecture.md`, `agents/implementation_plan.md`, and `agents/agent_memory.md` documentation | `whatsappsend/agents/` | Docs only; no code modified |
+| 2026-12-08 | `36d9697` | Moved `agent_memory.md` into `agents/` and committed `agents/db_architecture.md`, `agents/implementation_plan.md`, and `agents/agent_memory.md` | `whatsappsend/agents/` | Docs only |
+| 2026-12-08 | `feat(admin)` | Implemented Super Admin v1 two-panel SaaS shell (`Super Admin Panel` ↔ `Workspace Panel`), `.admin-theme` cobalt/cyan/orchid palette, `User.platformRole`/`isActive`, `Workspace.status`, `GlobalSettings`, `/api/admin/*`, 4 Super Admin pages, `.env` path resolution in `server.js`, and `x-workspace-id` race fix; trimmed `CLIENT_ORIGIN` | `server/models/`, `server/middleware/`, `server/services/`, `server/controllers/`, `server/routes/admin.routes.js`, `server/app.js`, `server/server.js`, `client/src/index.css`, `client/src/context/`, `client/src/components/`, `client/src/pages/admin/`, `client/src/App.jsx` | Existing users default to `platformRole: "user"`, `isActive: true`; existing workspaces default to `status: "active"`; requires `SUPER_ADMIN_EMAILS` env var |
 
 ---
 

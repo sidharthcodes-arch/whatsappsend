@@ -4,6 +4,7 @@ const { protect } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
+router.get("/public-config", authController.getPublicConfig);
 router.post("/register", authController.register);
 router.post("/login", authController.login);
 router.get("/me", protect, authController.getMe);

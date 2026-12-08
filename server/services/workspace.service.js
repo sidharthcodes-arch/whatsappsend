@@ -6,10 +6,10 @@ const {
   seedWorkspaceTemplates,
 } = require("./auth.service");
 
-async function listUserWorkspaces(userId) {
-  return Workspace.find({ "members.userId": userId })
-    .sort({ createdAt: 1 })
-    .lean();
+async function listUserWorkspaces(user) {
+  const query =
+    user?.platformRole === "super_admin" ? {} : { "members.userId": user?._id || user };
+  return Workspace.find(query).sort({ createdAt: 1 }).lean();
 }
 
 async function createWorkspace({ name, userId }) {

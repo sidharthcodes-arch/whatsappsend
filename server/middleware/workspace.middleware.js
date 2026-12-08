@@ -4,7 +4,8 @@ const { ApiError, asyncHandler } = require("../utils/asyncHandler");
 
 /**
  * Resolves the active workspace from x-workspace-id header (or user's default)
- * and verifies that the authenticated user is a member of that workspace.
+ * and verifies that the authenticated user is a member of that workspace
+ * (or a platform super_admin viewing workspaces).
  */
 const requireWorkspace = asyncHandler(async (req, res, next) => {
   const workspaceId =
@@ -20,6 +21,19 @@ const requireWorkspace = asyncHandler(async (req, res, next) => {
   const workspace = await Workspace.findById(workspaceId).lean();
   if (!workspace) {
     throw new ApiError(404, "Workspace not found.");
+  }
+
+  if (req.user?.platformRole === "super_admin") {
+    req.workspace = workspace;
+    req.workspaceRole = "owner";
+    return next();
+  }
+
+  if (workspace.status === "suspended") {
+    throw new ApiError(
+      403,
+      "This workspace has been suspended by an administrator.",
+    );
   }
 
   const member = (workspace.members || []).find(

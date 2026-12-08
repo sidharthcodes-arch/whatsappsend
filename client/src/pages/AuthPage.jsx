@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 
 export default function AuthPage() {
-  const { login, register, enterPreviewMode, health } = useAuth();
+  const { login, register, enterPreviewMode, health, publicConfig } = useAuth();
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
   const [workspaceName, setWorkspaceName] = useState("");
@@ -50,6 +50,13 @@ export default function AuthPage() {
           </p>
         </div>
 
+        {publicConfig?.maintenanceMode && (
+          <div className="text-xs sm:text-sm text-amber-200 bg-amber-950/65 rounded-xl px-3.5 py-2.5 shadow-sm text-center">
+            Platform maintenance mode is active. Only Super Admins can sign in
+            right now.
+          </div>
+        )}
+
         <div className="grid grid-cols-2 soft-inset rounded-xl p-1 text-sm font-semibold">
           <button
             type="button"
@@ -80,6 +87,12 @@ export default function AuthPage() {
             Create Account
           </button>
         </div>
+
+        {mode === "register" && publicConfig?.allowPublicSignup === false && (
+          <div className="text-xs text-amber-200 bg-amber-950/60 rounded-xl px-3.5 py-2.5 shadow-sm">
+            Public signups are currently paused by the administrator.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === "register" && (
