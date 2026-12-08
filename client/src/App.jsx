@@ -422,14 +422,24 @@ function DashboardShell() {
     await refreshWorkspaceData();
   }
 
-  async function handleCopyMessage(lead) {
-    const msg = personalizeTemplate(templateText, lead, cleanNames);
+  async function copyToClipboard(text, successMessage) {
     try {
-      await navigator.clipboard.writeText(msg);
-      showToast(`Copied message for ${lead.businessName}`);
+      await navigator.clipboard.writeText(text);
+      showToast(successMessage);
+      return true;
     } catch {
       showToast("Copy blocked by browser");
+      return false;
     }
+  }
+
+  async function handleCopyMessage(lead) {
+    const msg = personalizeTemplate(templateText, lead, cleanNames);
+    await copyToClipboard(msg, `Copied message for ${lead.businessName}`);
+  }
+
+  async function handleCopyTemplate(text) {
+    return copyToClipboard(text, "Template copied");
   }
 
   async function handleCreateTemplate(payload) {
@@ -781,6 +791,7 @@ function DashboardShell() {
                     onSelectDefault={handleSetDefaultTemplate}
                     onUpdateTemplate={handleUpdateTemplate}
                     onCreateTemplate={handleCreateTemplate}
+                    onCopyTemplate={handleCopyTemplate}
                   />
                 </div>
               )}

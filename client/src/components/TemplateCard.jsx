@@ -1,5 +1,5 @@
-import { Lock, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, Lock, Pencil, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import TemplateEditorForm from "./TemplateEditorForm";
 
 export default function TemplateCard({
@@ -9,11 +9,18 @@ export default function TemplateCard({
   onSelectDefault,
   onUpdateTemplate,
   onCreateTemplate,
+  onCopyTemplate,
 }) {
   const [mode, setMode] = useState("view"); // "view" | "edit" | "create"
   const [selecting, setSelecting] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef(null);
 
   const displayedBody = activeTemplate?.body || fallbackTemplate;
+
+  useEffect(() => {
+    return () => clearTimeout(copyTimerRef.current);
+  }, []);
 
   async function handleDropdownChange(e) {
     const nextId = e.target.value;
@@ -24,6 +31,14 @@ export default function TemplateCard({
     } finally {
       setSelecting(false);
     }
+  }
+
+  async function handleCopyClick() {
+    const ok = await onCopyTemplate?.(displayedBody);
+    if (!ok) return;
+    setCopied(true);
+    clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
   }
 
   return (
@@ -45,7 +60,23 @@ export default function TemplateCard({
           </div>
 
           {mode === "view" && (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleCopyClick}
+                className={`inline-flex items-center gap-1.5 text-xs sm:text-sm px-3 py-1.5 rounded-xl font-medium transition ${
+                  copied
+                    ? "bg-emerald-950/80 text-emerald-300"
+                    : "bg-[#191430] hover:bg-[#241d44] text-slate-200"
+                }`}
+              >
+                {copied ? (
+                  <Check className="w-3.5 h-3.5" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>{copied ? "Copied" : "Copy"}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setMode("edit")}
