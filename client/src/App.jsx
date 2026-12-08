@@ -454,6 +454,39 @@ function DashboardShell() {
     showToast("Template saved");
   }
 
+  async function handleUpdateTemplate(id, payload) {
+    const cleanTitle = String(payload?.title || "").trim();
+    const cleanBody = String(payload?.body || "").trim();
+    const cleanTag = String(payload?.stageTag || "General").trim() || "General";
+    if (!cleanTitle || !cleanBody) {
+      throw new Error("Template title and message body are required.");
+    }
+
+    if (previewMode) {
+      const state = loadPreviewState();
+      state.templates = state.templates.map((t) =>
+        t._id === id
+          ? { ...t, title: cleanTitle, stageTag: cleanTag, body: cleanBody }
+          : t,
+      );
+      savePreviewState(state);
+      await refreshWorkspaceData();
+      showToast("Template updated");
+      return;
+    }
+
+    await apiRequest(`/api/templates/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        title: cleanTitle,
+        stageTag: cleanTag,
+        body: cleanBody,
+      }),
+    });
+    await refreshWorkspaceData();
+    showToast("Template updated");
+  }
+
   async function handleDeleteTemplate(id) {
     if (previewMode) {
       const state = loadPreviewState();
@@ -785,6 +818,7 @@ function DashboardShell() {
             <TemplatesPage
               templates={templates}
               onSaveCurrent={handleSaveTemplate}
+              onUpdateTemplate={handleUpdateTemplate}
               onUseTemplate={(tpl) => {
                 setTemplateText(tpl.body);
                 setActiveView("outreach");
