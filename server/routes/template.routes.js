@@ -10,6 +10,7 @@ router.use(protect, requireWorkspace);
 router.get("/", templateController.listTemplates);
 router.post("/", templateController.createTemplate);
 router.patch("/:id", templateController.updateTemplate);
+router.patch("/:id/default", templateController.setDefaultTemplate);
 router.delete("/:id", templateController.deleteTemplate);
 
 module.exports = router;

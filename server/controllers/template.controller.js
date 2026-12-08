@@ -24,6 +24,14 @@ const updateTemplate = asyncHandler(async (req, res) => {
   res.json({ template });
 });
 
+const setDefaultTemplate = asyncHandler(async (req, res) => {
+  const template = await templateService.setDefaultTemplate(
+    req.workspace._id,
+    req.params.id,
+  );
+  res.json({ template });
+});
+
 const deleteTemplate = asyncHandler(async (req, res) => {
   await templateService.deleteTemplate(req.workspace._id, req.params.id);
   res.json({ ok: true });
@@ -33,5 +41,6 @@ module.exports = {
   listTemplates,
   createTemplate,
   updateTemplate,
+  setDefaultTemplate,
   deleteTemplate,
 };

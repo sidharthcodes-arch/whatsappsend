@@ -115,7 +115,11 @@ function DashboardShell() {
   const [templates, setTemplates] = useState([]);
   const [overview, setOverview] = useState(null);
 
-  const [templateText, setTemplateText] = useState(DEFAULT_TEMPLATE);
+  const activeTemplate = useMemo(
+    () => templates.find((t) => t.isDefault) || templates[0] || null,
+    [templates],
+  );
+  const templateText = activeTemplate?.body || DEFAULT_TEMPLATE;
   const [launchMode, setLaunchMode] = useState(
     isMobileDevice() ? "app" : "web",
   );
@@ -428,17 +432,33 @@ function DashboardShell() {
     }
   }
 
-  async function handleSaveTemplate() {
-    const title = window.prompt("Name this message template:");
-    if (!title || !title.trim()) return;
+  async function handleCreateTemplate(payload) {
+    const cleanTitle = String(payload?.title || "").trim();
+    const cleanBody = String(payload?.body || "").trim();
+    const cleanTag = String(payload?.stageTag || "General").trim() || "General";
+    if (!cleanTitle || !cleanBody) {
+      throw new Error("Template title and message body are required.");
+    }
+
     if (previewMode) {
       const state = loadPreviewState();
+      const shouldSetDefault =
+        payload?.isDefault === true ||
+        !state.templates.some(
+          (t) => t.workspaceId === activeWorkspace._id && t.isDefault,
+        );
+      if (shouldSetDefault) {
+        state.templates = state.templates.map((t) =>
+          t.workspaceId === activeWorkspace._id ? { ...t, isDefault: false } : t,
+        );
+      }
       state.templates.unshift({
         _id: `tpl-${Date.now()}`,
         workspaceId: activeWorkspace._id,
-        title: title.trim(),
-        stageTag: "Custom",
-        body: templateText,
+        title: cleanTitle,
+        stageTag: cleanTag,
+        isDefault: shouldSetDefault,
+        body: cleanBody,
       });
       savePreviewState(state);
       await refreshWorkspaceData();
@@ -448,10 +468,37 @@ function DashboardShell() {
 
     await apiRequest("/api/templates", {
       method: "POST",
-      body: JSON.stringify({ title: title.trim(), body: templateText }),
+      body: JSON.stringify({
+        title: cleanTitle,
+        stageTag: cleanTag,
+        body: cleanBody,
+        isDefault: Boolean(payload?.isDefault),
+      }),
     });
     await refreshWorkspaceData();
     showToast("Template saved");
+  }
+
+  async function handleSetDefaultTemplate(id) {
+    if (!id) return;
+    if (previewMode) {
+      const state = loadPreviewState();
+      state.templates = state.templates.map((t) =>
+        t.workspaceId === activeWorkspace._id
+          ? { ...t, isDefault: t._id === id }
+          : t,
+      );
+      savePreviewState(state);
+      await refreshWorkspaceData();
+      showToast("Default template updated");
+      return;
+    }
+
+    await apiRequest(`/api/templates/${id}/default`, {
+      method: "PATCH",
+    });
+    await refreshWorkspaceData();
+    showToast("Default template updated");
   }
 
   async function handleUpdateTemplate(id, payload) {
@@ -490,13 +537,22 @@ function DashboardShell() {
   async function handleDeleteTemplate(id) {
     if (previewMode) {
       const state = loadPreviewState();
+      const target = state.templates.find((t) => t._id === id);
       state.templates = state.templates.filter((t) => t._id !== id);
+      if (target?.isDefault) {
+        const next = state.templates.find(
+          (t) => t.workspaceId === activeWorkspace._id,
+        );
+        if (next) next.isDefault = true;
+      }
       savePreviewState(state);
       await refreshWorkspaceData();
+      showToast("Template deleted");
       return;
     }
     await apiRequest(`/api/templates/${id}`, { method: "DELETE" });
     await refreshWorkspaceData();
+    showToast("Template deleted");
   }
 
   async function handleCreateCampaign(payload) {
@@ -719,9 +775,12 @@ function DashboardShell() {
                     importBanner={importBanner}
                   />
                   <TemplateCard
-                    template={templateText}
-                    onChange={setTemplateText}
-                    onSaveTemplate={handleSaveTemplate}
+                    templates={templates}
+                    activeTemplate={activeTemplate}
+                    fallbackTemplate={templateText}
+                    onSelectDefault={handleSetDefaultTemplate}
+                    onUpdateTemplate={handleUpdateTemplate}
+                    onCreateTemplate={handleCreateTemplate}
                   />
                 </div>
               )}
@@ -817,10 +876,15 @@ function DashboardShell() {
           {activeView === "templates" && (
             <TemplatesPage
               templates={templates}
-              onSaveCurrent={handleSaveTemplate}
+              activeTemplateId={activeTemplate?._id || ""}
+              defaultTemplateBody={templateText}
+              onCreateTemplate={handleCreateTemplate}
               onUpdateTemplate={handleUpdateTemplate}
-              onUseTemplate={(tpl) => {
-                setTemplateText(tpl.body);
+              onSetDefaultTemplate={handleSetDefaultTemplate}
+              onUseTemplate={async (tpl) => {
+                if (!tpl.isDefault) {
+                  await handleSetDefaultTemplate(tpl._id);
+                }
                 setActiveView("outreach");
               }}
               onDeleteTemplate={handleDeleteTemplate}

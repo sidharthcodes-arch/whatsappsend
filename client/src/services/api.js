@@ -155,6 +155,7 @@ function createDefaultPreviewState() {
         workspaceId: wsId,
         title: "Short Conversation Opener",
         stageTag: "Opener",
+        isDefault: true,
         body: "Hi {name} team! Quick question — how are you currently handling customer inquiries and daily bookings at {name}?",
       },
       {

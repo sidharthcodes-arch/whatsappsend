@@ -23,6 +23,10 @@ const templateSchema = new mongoose.Schema(
       default: "General",
       trim: true,
     },
+    isDefault: {
+      type: Boolean,
+      default: false,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -31,6 +35,8 @@ const templateSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+templateSchema.index({ workspaceId: 1, isDefault: 1 });
 
 module.exports = {
   Template:
