@@ -38,3 +38,30 @@ export function buildWhatsAppUrl(template, lead, launchMode = "web", cleanTitle 
   }
   return `https://web.whatsapp.com/send?phone=${targetPhone}&text=${encodedMsg}`;
 }
+
+export function buildInstagramLaunchUrl(url, igLaunchMode = "profile") {
+  if (!url) return "";
+  if (igLaunchMode !== "dm") return url;
+  try {
+    const parsed = new URL(url);
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const handle = parts[0]?.replace(/^@+/, "");
+    if (handle) {
+      return `https://ig.me/m/${encodeURIComponent(handle)}`;
+    }
+  } catch {
+    // fall back to original URL
+  }
+  return url;
+}
+
+export function buildGoogleSocialSearchUrl(lead, platform, cleanTitle = true) {
+  const domain = platform === "facebook" ? "facebook.com" : "instagram.com";
+  const name =
+    cleanBusinessName(lead.businessName || "", cleanTitle) ||
+    String(lead.businessName || "").trim();
+  const area =
+    lead.area && lead.area !== "General" ? ` ${String(lead.area).trim()}` : "";
+  const query = `site:${domain} "${name}"${area}`;
+  return `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+}

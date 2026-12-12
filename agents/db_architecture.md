@@ -181,18 +181,18 @@ Singleton platform-wide configuration document (`key: "global"`), managed via Su
 
 ---
 
-## 4. Planned Schema Additions (`[PLANNED]` — Not Yet Implemented)
+## 4. Implemented Enrichment & Credentials Collections (`server/models/`)
 
-See [implementation_plan.md](./implementation_plan.md) for the full rollout plan.
+See [implementation_plan.md](./implementation_plan.md) for the full architecture & rollout details.
 
-### 4.1 Additions to `Lead`
+### 4.1 Additions to `Lead` (`server/models/Lead.model.js`)
 | Field | Type | Default | Purpose |
 |---|---|---|---|
-| `socialsCheckedAt` | `Date` | `null` | Prevents spending Search API credits twice on the same lead |
+| `socialsCheckedAt` | `Date` | `null` | Prevents spending Search API credits twice on the same lead (indexed `{ workspaceId: 1, socialsCheckedAt: 1 }`) |
 | `socialsSources.instagram` | `String` | `""` | Tracks discovery source (`"csv" \| "website" \| "brave" \| "serper" \| "serpapi" \| "manual"`) |
 | `socialsSources.facebook` | `String` | `""` | Tracks discovery source (`"csv" \| "website" \| "brave" \| "serper" \| "serpapi" \| "manual"`) |
 
-### 4.2 New `ApiQuotaUsage` (`server/models/ApiQuotaUsage.model.js`)
+### 4.2 `ApiQuotaUsage` (`server/models/ApiQuotaUsage.model.js`)
 Dedicated deployment-wide counter for external search providers (`brave`, `serper`, `serpapi`):
 
 | Field | Type | Constraints / Default | Purpose |
@@ -209,4 +209,21 @@ Dedicated deployment-wide counter for external search providers (`brave`, `serpe
 | `lastUsedAt` | `Date` | default `null` | Timestamp of last API call |
 | `lastError` | `String` | default `""` | Last provider error message for diagnostics |
 
-**Planned Index:** `{ provider: 1, periodKey: 1 }` (`unique: true`).
+**Index:** `{ provider: 1, periodKey: 1 }` (`unique: true`).
+
+### 4.3 `ProviderCredentials` (`server/models/ProviderCredentials.model.js`)
+Singleton deployment-wide store (`key: "credentials"`) managed exclusively through **Super Admin → Credentials** (`/api/admin/credentials`), replacing `.env` third-party provider keys:
+
+| Field | Type | Constraints / Default | Purpose |
+|---|---|---|---|
+| `key` | `String` | required, unique, default `"credentials"` | Singleton key |
+| `providers.brave` | `Object` | `{ enabled, encryptedApiKey, keyMask, periodLimit (900) }` | Brave Search API key (AES-256-GCM encrypted) & cap |
+| `providers.serper` | `Object` | `{ enabled, encryptedApiKey, keyMask, periodLimit (2400) }` | Serper API key (encrypted) & lifetime cap |
+| `providers.serpapi` | `Object` | `{ enabled, encryptedApiKey, keyMask, periodLimit (230) }` | SerpApi key (encrypted) & monthly cap |
+| `providers.resend` | `Object` | `{ enabled, encryptedApiKey, keyMask, periodLimit (0) }` | Resend email alert API key (encrypted) |
+| `providerOrder` | `[String]` | default `["brave", "serper", "serpapi"]` | Waterfall priority order |
+| `dailyEnrichLimit` | `Number` | default `50`, min `0` | Global daily search API pacing cap |
+| `alerts` | `Object` | `{ alertEmail, fromEmail }` | Recipient & sender for limit alert emails |
+| `updatedBy` | `ObjectId` | ref `User`, default `null` | Last Super Admin who modified credentials |
+
+**Index:** `{ key: 1 }` (`unique: true`).

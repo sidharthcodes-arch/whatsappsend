@@ -38,6 +38,11 @@ const leadSchema = new mongoose.Schema(
       instagram: { type: String, default: "", trim: true },
       facebook: { type: String, default: "", trim: true },
     },
+    socialsCheckedAt: { type: Date, default: null },
+    socialsSources: {
+      instagram: { type: String, default: "" },
+      facebook: { type: String, default: "" },
+    },
     metrics: {
       rating: { type: String, default: "", trim: true },
       reviews: { type: String, default: "", trim: true },
@@ -68,6 +73,7 @@ const leadSchema = new mongoose.Schema(
 // Compound unique key isolates duplicate checks per workspace
 leadSchema.index({ workspaceId: 1, phone: 1 }, { unique: true });
 leadSchema.index({ workspaceId: 1, status: 1, createdAt: -1 });
+leadSchema.index({ workspaceId: 1, socialsCheckedAt: 1 });
 
 module.exports = {
   Lead: mongoose.models.Lead || mongoose.model("Lead", leadSchema),

@@ -19,4 +19,8 @@ router.delete("/users/:userId", adminController.deleteUser);
 router.get("/settings", adminController.getSettings);
 router.patch("/settings", adminController.updateSettings);
 
+router.get("/credentials", adminController.getCredentials);
+router.patch("/credentials", adminController.updateCredentials);
+router.post("/credentials/test-alert", adminController.sendTestAlert);
+
 module.exports = router;

@@ -1,6 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cleanBusinessName, formatSocialLabel } from "../utils/csv";
-import { buildWhatsAppUrl, isMobileDevice } from "../utils/whatsapp";
+import {
+  buildInstagramLaunchUrl,
+  buildWhatsAppUrl,
+  isMobileDevice,
+} from "../utils/whatsapp";
+import MissingSocialAction from "./MissingSocialAction";
 
 const STATUS_STYLES = {
   pending: "bg-[#17122b] text-slate-200",
@@ -14,8 +19,11 @@ const STATUS_STYLES = {
 function LeadRow({
   lead,
   index,
+  selected,
+  onToggleSelect,
   template,
   launchMode,
+  igLaunchMode,
   cleanNames,
   quotaInfo,
   onPatchLead,
@@ -52,9 +60,19 @@ function LeadRow({
   return (
     <tr
       className={`hover:bg-violet-950/30 transition odd:bg-[#0d0a1b]/50 ${
-        isContacted ? "opacity-65" : ""
-      }`}
+        selected ? "bg-violet-950/40" : ""
+      } ${isContacted ? "opacity-65" : ""}`}
     >
+      <td className="py-3.5 pl-4 pr-1.5">
+        <input
+          type="checkbox"
+          aria-label={`Select ${nameDraft}`}
+          checked={selected}
+          onChange={() => onToggleSelect(lead._id)}
+          className="w-4 h-4 rounded accent-violet-500 cursor-pointer"
+        />
+      </td>
+
       <td className="py-3.5 px-3.5 text-slate-400 font-mono text-sm">
         {index + 1}
       </td>
@@ -138,10 +156,12 @@ function LeadRow({
       <td className="py-3.5 px-3.5 whitespace-nowrap">
         {socials.instagram ? (
           <a
-            href={socials.instagram}
+            href={buildInstagramLaunchUrl(socials.instagram, igLaunchMode)}
             target="_blank"
             rel="noopener noreferrer"
-            title={`Copy message, log IG outreach & open ${socials.instagram}`}
+            title={`Copy message, log IG outreach & open ${
+              igLaunchMode === "dm" ? "Direct DM" : socials.instagram
+            }`}
             onClick={() => {
               onCopyMessage({ ...lead, businessName: nameDraft });
               onLogOutreach(lead._id, "instagram");
@@ -151,7 +171,13 @@ function LeadRow({
             {formatSocialLabel(socials.instagram, "instagram")}
           </a>
         ) : (
-          <span className="text-slate-600 text-sm">—</span>
+          <MissingSocialAction
+            lead={{ ...lead, businessName: nameDraft }}
+            platform="instagram"
+            cleanNames={cleanNames}
+            onCopyMessage={onCopyMessage}
+            onSaveHandle={onPatchLead}
+          />
         )}
       </td>
 
@@ -171,7 +197,13 @@ function LeadRow({
             {formatSocialLabel(socials.facebook, "facebook")}
           </a>
         ) : (
-          <span className="text-slate-600 text-sm">—</span>
+          <MissingSocialAction
+            lead={{ ...lead, businessName: nameDraft }}
+            platform="facebook"
+            cleanNames={cleanNames}
+            onCopyMessage={onCopyMessage}
+            onSaveHandle={onPatchLead}
+          />
         )}
       </td>
 
@@ -257,8 +289,12 @@ function LeadRow({
 
 export default function LeadTable({
   leads,
+  selectedIds,
+  onToggleSelectLead,
+  onToggleSelectAll,
   template,
   launchMode,
+  igLaunchMode,
   cleanNames,
   quotaInfo,
   onPatchLead,
@@ -266,12 +302,34 @@ export default function LeadTable({
   onCopyMessage,
   emptyMessage,
 }) {
+  const selectAllRef = useRef(null);
+  const selectedInView = leads.filter((l) => selectedIds?.has(l._id)).length;
+  const allSelected = leads.length > 0 && selectedInView === leads.length;
+  const someSelected = selectedInView > 0 && selectedInView < leads.length;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someSelected;
+    }
+  }, [someSelected]);
+
   return (
     <div className="hidden md:block glass-card rounded-2xl overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-[#0b0818] text-xs uppercase tracking-wider text-slate-400 shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+              <th className="py-4 pl-4 pr-1.5 w-8">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  aria-label="Select all visible leads"
+                  checked={allSelected}
+                  disabled={leads.length === 0}
+                  onChange={onToggleSelectAll}
+                  className="w-4 h-4 rounded accent-violet-500 cursor-pointer disabled:opacity-40"
+                />
+              </th>
               <th className="py-4 px-3.5 w-10">#</th>
               <th className="py-4 px-3.5">Business &amp; Area</th>
               <th className="py-4 px-3.5">Type</th>
@@ -288,7 +346,7 @@ export default function LeadTable({
             {leads.length === 0 ? (
               <tr>
                 <td
-                  colSpan={10}
+                  colSpan={11}
                   className="py-14 text-center text-slate-400 text-sm"
                 >
                   {emptyMessage}
@@ -300,8 +358,11 @@ export default function LeadTable({
                   key={lead._id}
                   lead={lead}
                   index={idx}
+                  selected={Boolean(selectedIds?.has(lead._id))}
+                  onToggleSelect={onToggleSelectLead}
                   template={template}
                   launchMode={launchMode}
+                  igLaunchMode={igLaunchMode}
                   cleanNames={cleanNames}
                   quotaInfo={quotaInfo}
                   onPatchLead={onPatchLead}

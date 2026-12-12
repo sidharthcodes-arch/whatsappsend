@@ -8,6 +8,8 @@ const router = express.Router();
 router.use(protect, requireWorkspace);
 
 router.get("/", leadController.listLeads);
+router.get("/enrich-quota", leadController.getEnrichQuota);
+router.post("/enrich-socials", leadController.enrichSocials);
 router.post("/import", leadController.importLeads);
 router.patch("/:id", leadController.updateLead);
 router.post("/:id/outreach", leadController.logOutreach);

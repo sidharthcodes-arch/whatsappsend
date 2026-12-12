@@ -2,6 +2,7 @@ import {
   BarChart3,
   Building2,
   ChevronDown,
+  KeyRound,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -27,6 +28,7 @@ const MOBILE_ADMIN_NAV = [
   { id: "admin_dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "admin_workspaces", label: "Workspaces", icon: Building2 },
   { id: "admin_users", label: "Users", icon: Users },
+  { id: "admin_credentials", label: "Credentials", icon: KeyRound },
   { id: "admin_settings", label: "Settings", icon: SlidersHorizontal },
 ];
 
@@ -204,10 +206,8 @@ export function MobileBottomNav({ activePanel, activeView, onNavigate }) {
 
   return (
     <nav
-      className={`lg:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-lg px-2 pt-1.5 pb-2 grid ${
-        isAdminPanel
-          ? "bg-[#070c1c]/95 grid-cols-4"
-          : "bg-[#0b0818]/95 grid-cols-5"
+      className={`lg:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-lg px-2 pt-1.5 pb-2 grid grid-cols-5 ${
+        isAdminPanel ? "bg-[#070c1c]/95" : "bg-[#0b0818]/95"
       } gap-1 text-xs shadow-[0_-8px_28px_rgba(0,0,0,0.65)]`}
     >
       {items.map((item) => {

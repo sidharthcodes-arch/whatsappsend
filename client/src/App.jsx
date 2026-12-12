@@ -5,6 +5,7 @@ import LeadTable from "./components/LeadTable";
 import { MobileBottomNav, MobileHeader } from "./components/MobileNav";
 import MobileLeadList from "./components/MobileLeadList";
 import Sidebar from "./components/Sidebar";
+import SocialEnrichBar from "./components/SocialEnrichBar";
 import TemplateCard from "./components/TemplateCard";
 import TopBar from "./components/TopBar";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -15,6 +16,7 @@ import CampaignsPage from "./pages/CampaignsPage";
 import DashboardPage from "./pages/DashboardPage";
 import SettingsPage from "./pages/SettingsPage";
 import TemplatesPage from "./pages/TemplatesPage";
+import AdminCredentialsPage from "./pages/admin/AdminCredentialsPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
 import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
@@ -136,7 +138,27 @@ function DashboardShell() {
     allowPublicSignup: true,
     maintenanceMode: false,
   });
+  const [adminCredentials, setAdminCredentials] = useState(null);
   const [adminLoading, setAdminLoading] = useState(false);
+
+  const [igLaunchMode, setIgLaunchMode] = useState(() => {
+    try {
+      return localStorage.getItem("bb_ig_launch_mode") || "profile";
+    } catch {
+      return "profile";
+    }
+  });
+  const [enrichQuotas, setEnrichQuotas] = useState(null);
+  const [enrichProgress, setEnrichProgress] = useState({
+    running: false,
+    checked: 0,
+    total: 0,
+    foundIg: 0,
+    foundFb: 0,
+  });
+  const enrichAbortRef = useRef(false);
+  const [selectedLeadIds, setSelectedLeadIds] = useState([]);
+  const selectedIdSet = useMemo(() => new Set(selectedLeadIds), [selectedLeadIds]);
 
   const activeTemplate = useMemo(
     () => templates.find((t) => t.isDefault) || templates[0] || null,
@@ -220,16 +242,19 @@ function DashboardShell() {
 
     try {
       const wsOpts = { headers: { "x-workspace-id": activeWorkspace._id } };
-      const [leadsResp, campsResp, tplsResp, ovResp] = await Promise.all([
-        apiRequest("/api/leads?limit=500", wsOpts),
-        apiRequest("/api/campaigns", wsOpts),
-        apiRequest("/api/templates", wsOpts),
-        apiRequest("/api/analytics/overview", wsOpts),
-      ]);
+      const [leadsResp, campsResp, tplsResp, ovResp, quotaResp] =
+        await Promise.all([
+          apiRequest("/api/leads?limit=500", wsOpts),
+          apiRequest("/api/campaigns", wsOpts),
+          apiRequest("/api/templates", wsOpts),
+          apiRequest("/api/analytics/overview", wsOpts),
+          apiRequest("/api/leads/enrich-quota", wsOpts).catch(() => null),
+        ]);
       setLeads(leadsResp.leads || []);
       setCampaigns(campsResp.campaigns || []);
       setTemplates(tplsResp.templates || []);
       setOverview(ovResp);
+      if (quotaResp) setEnrichQuotas(quotaResp);
     } catch (err) {
       showToast(err.message);
     }
@@ -243,17 +268,22 @@ function DashboardShell() {
     if (!isSuperAdmin) return;
     setAdminLoading(true);
     try {
-      const [ovResp, wsResp, usersResp, settingsResp] = await Promise.all([
-        apiRequest("/api/admin/overview"),
-        apiRequest("/api/admin/workspaces"),
-        apiRequest("/api/admin/users"),
-        apiRequest("/api/admin/settings"),
-      ]);
+      const [ovResp, wsResp, usersResp, settingsResp, credsResp] =
+        await Promise.all([
+          apiRequest("/api/admin/overview"),
+          apiRequest("/api/admin/workspaces"),
+          apiRequest("/api/admin/users"),
+          apiRequest("/api/admin/settings"),
+          apiRequest("/api/admin/credentials"),
+        ]);
       setAdminOverview(ovResp);
       setAdminWorkspaces(wsResp.workspaces || []);
       setAdminUsers(usersResp.users || []);
       if (settingsResp.settings) {
         setAdminSettings(settingsResp.settings);
+      }
+      if (credsResp.credentials) {
+        setAdminCredentials(credsResp.credentials);
       }
     } catch (err) {
       showToast(err.message);
@@ -368,7 +398,175 @@ function DashboardShell() {
     }
   }
 
+  async function handleAdminSaveCredentials(payload) {
+    try {
+      const resp = await apiRequest("/api/admin/credentials", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      if (resp.credentials) {
+        setAdminCredentials(resp.credentials);
+      }
+      showToast("Credentials saved");
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
+  }
+
+  async function handleAdminSendTestAlert() {
+    try {
+      const resp = await apiRequest("/api/admin/credentials/test-alert", {
+        method: "POST",
+      });
+      showToast(`Test alert sent to ${resp.sentTo}`);
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
+  }
+
+  function handleIgLaunchModeChange(mode) {
+    const next = mode === "dm" ? "dm" : "profile";
+    setIgLaunchMode(next);
+    try {
+      localStorage.setItem("bb_ig_launch_mode", next);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function toggleSelectLead(leadId) {
+    setSelectedLeadIds((prev) =>
+      prev.includes(leadId)
+        ? prev.filter((id) => id !== leadId)
+        : [...prev, leadId],
+    );
+  }
+
+  function toggleSelectAllFiltered() {
+    const visibleIds = filteredLeads.map((l) => l._id);
+    if (visibleIds.length === 0) return;
+    setSelectedLeadIds((prev) => {
+      const prevSet = new Set(prev);
+      const allVisibleSelected = visibleIds.every((id) => prevSet.has(id));
+      if (allVisibleSelected) {
+        const visibleSet = new Set(visibleIds);
+        return prev.filter((id) => !visibleSet.has(id));
+      }
+      const next = new Set(prev);
+      visibleIds.forEach((id) => next.add(id));
+      return Array.from(next);
+    });
+  }
+
+  function clearSelectedLeads() {
+    setSelectedLeadIds([]);
+  }
+
+  async function handleStartEnrich({ force = false } = {}) {
+    if (!activeWorkspace || previewMode) return;
+
+    const selectedInFiltered = filteredLeads.filter((l) =>
+      selectedIdSet.has(l._id),
+    );
+    const useSelection = selectedInFiltered.length > 0;
+    const effectiveForce = useSelection ? true : force;
+
+    const targetLeads = (useSelection ? selectedInFiltered : filteredLeads).filter(
+      (l) => {
+        const missingSocial = !l.socials?.instagram || !l.socials?.facebook;
+        if (!missingSocial) return false;
+        return effectiveForce || !l.socialsCheckedAt;
+      },
+    );
+
+    if (targetLeads.length === 0) {
+      showToast(
+        useSelection
+          ? "Selected leads already have Instagram & Facebook."
+          : "No matching leads need social scanning.",
+      );
+      return;
+    }
+
+    enrichAbortRef.current = false;
+    let checked = 0;
+    let foundIg = 0;
+    let foundFb = 0;
+
+    setEnrichProgress({
+      running: true,
+      checked: 0,
+      total: targetLeads.length,
+      foundIg: 0,
+      foundFb: 0,
+    });
+
+    try {
+      const wsOpts = { headers: { "x-workspace-id": activeWorkspace._id } };
+      for (let i = 0; i < targetLeads.length; i += 10) {
+        if (enrichAbortRef.current) break;
+        const batchIds = targetLeads.slice(i, i + 10).map((l) => l._id);
+
+        const resp = await apiRequest("/api/leads/enrich-socials", {
+          ...wsOpts,
+          method: "POST",
+          body: JSON.stringify({
+            leadIds: batchIds,
+            limit: 10,
+            force: effectiveForce,
+          }),
+        });
+
+        checked += resp.checkedCount || batchIds.length;
+        for (const r of resp.results || []) {
+          if (r.foundNewIg) foundIg++;
+          if (r.foundNewFb) foundFb++;
+        }
+
+        if (resp.quotas) {
+          setEnrichQuotas(resp.quotas);
+        }
+        if (Array.isArray(resp.alerts) && resp.alerts.length > 0) {
+          showToast(resp.alerts[0].message);
+        }
+
+        setEnrichProgress({
+          running: true,
+          checked: Math.min(checked, targetLeads.length),
+          total: targetLeads.length,
+          foundIg,
+          foundFb,
+        });
+
+        await refreshWorkspaceData();
+      }
+
+      showToast(
+        enrichAbortRef.current
+          ? `Scan stopped (${checked} checked)`
+          : `Scan complete: ${checked} checked`,
+      );
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setEnrichProgress({
+        running: false,
+        checked: 0,
+        total: 0,
+        foundIg: 0,
+        foundFb: 0,
+      });
+    }
+  }
+
+  function handleStopEnrich() {
+    enrichAbortRef.current = true;
+  }
+
   useEffect(() => {
+    setSelectedLeadIds([]);
     const defMax = activeWorkspace?.settings?.defaultMaxReviews;
     if (typeof defMax === "number") {
       setFilters((f) => ({ ...f, maxReviewsLimit: defMax }));
@@ -517,7 +715,14 @@ function DashboardShell() {
       const state = loadPreviewState();
       const idx = state.leads.findIndex((l) => l._id === id);
       if (idx >= 0) {
-        state.leads[idx] = { ...state.leads[idx], ...patch };
+        const cur = state.leads[idx];
+        state.leads[idx] = {
+          ...cur,
+          ...patch,
+          ...(patch.socials
+            ? { socials: { ...(cur.socials || {}), ...patch.socials } }
+            : {}),
+        };
         savePreviewState(state);
       }
       await refreshWorkspaceData();
@@ -525,12 +730,18 @@ function DashboardShell() {
       return;
     }
 
-    await apiRequest(`/api/leads/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(patch),
-    });
-    await refreshWorkspaceData();
-    showToast("Saved");
+    try {
+      await apiRequest(`/api/leads/${id}`, {
+        method: "PATCH",
+        headers: { "x-workspace-id": activeWorkspace._id },
+        body: JSON.stringify(patch),
+      });
+      await refreshWorkspaceData();
+      showToast("Saved");
+    } catch (err) {
+      showToast(err.message);
+      throw err;
+    }
   }
 
   function startCooldown() {
@@ -818,6 +1029,10 @@ function DashboardShell() {
       "User Management",
       "View, edit, deactivate, or delete user accounts across the platform.",
     ],
+    admin_credentials: [
+      "Credentials",
+      "Manage encrypted search & email API keys, waterfall priority, daily caps, and quota alerts.",
+    ],
     admin_settings: [
       "Global Settings",
       "Configure platform-wide registration and maintenance mode controls.",
@@ -973,6 +1188,16 @@ function DashboardShell() {
                 />
               )}
 
+              {adminView === "admin_credentials" && (
+                <AdminCredentialsPage
+                  credentials={adminCredentials}
+                  loading={adminLoading}
+                  onRefresh={refreshAdminData}
+                  onSave={handleAdminSaveCredentials}
+                  onSendTestAlert={handleAdminSendTestAlert}
+                />
+              )}
+
               {adminView === "admin_settings" && (
                 <AdminSettingsPage
                   settings={adminSettings}
@@ -1095,6 +1320,39 @@ function DashboardShell() {
                 </div>
               )}
 
+              <SocialEnrichBar
+                quotas={enrichQuotas}
+                igLaunchMode={igLaunchMode}
+                onIgLaunchModeChange={handleIgLaunchModeChange}
+                enrichProgress={enrichProgress}
+                uncheckedMissingCount={
+                  filteredLeads.filter(
+                    (l) =>
+                      (!l.socials?.instagram || !l.socials?.facebook) &&
+                      !l.socialsCheckedAt,
+                  ).length
+                }
+                totalMissingCount={
+                  filteredLeads.filter(
+                    (l) => !l.socials?.instagram || !l.socials?.facebook,
+                  ).length
+                }
+                selectedCount={
+                  filteredLeads.filter((l) => selectedIdSet.has(l._id)).length
+                }
+                selectedMissingCount={
+                  filteredLeads.filter(
+                    (l) =>
+                      selectedIdSet.has(l._id) &&
+                      (!l.socials?.instagram || !l.socials?.facebook),
+                  ).length
+                }
+                onClearSelection={clearSelectedLeads}
+                onStartEnrich={handleStartEnrich}
+                onStopEnrich={handleStopEnrich}
+                previewMode={previewMode}
+              />
+
               <FiltersBar
                 filters={filters}
                 onChange={setFilters}
@@ -1137,8 +1395,12 @@ function DashboardShell() {
 
               <MobileLeadList
                 leads={filteredLeads}
+                selectedIds={selectedIdSet}
+                onToggleSelectLead={toggleSelectLead}
+                onToggleSelectAll={toggleSelectAllFiltered}
                 template={templateText}
                 launchMode={launchMode}
+                igLaunchMode={igLaunchMode}
                 cleanNames={cleanNames}
                 quotaInfo={quotaInfo}
                 onPatchLead={handlePatchLead}
@@ -1149,8 +1411,12 @@ function DashboardShell() {
 
               <LeadTable
                 leads={filteredLeads}
+                selectedIds={selectedIdSet}
+                onToggleSelectLead={toggleSelectLead}
+                onToggleSelectAll={toggleSelectAllFiltered}
                 template={templateText}
                 launchMode={launchMode}
+                igLaunchMode={igLaunchMode}
                 cleanNames={cleanNames}
                 quotaInfo={quotaInfo}
                 onPatchLead={handlePatchLead}

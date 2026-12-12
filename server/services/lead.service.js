@@ -12,6 +12,7 @@ const {
   normalizePhoneRecord,
   parseReviewCount,
 } = require("../utils/normalize");
+const { normalizeSocialProfileUrl } = require("../utils/socialUrls");
 
 function startOfTodayUtc() {
   const now = new Date();
@@ -212,6 +213,10 @@ async function importLeads({ workspaceId, userId, payload }) {
       category: String(item.category || "").trim(),
       area: String(item.area || campaign.area || area).trim() || area,
       socials: { website, instagram, facebook },
+      socialsSources: {
+        instagram: instagram ? "csv" : "",
+        facebook: facebook ? "csv" : "",
+      },
       metrics: {
         rating: String(item.rating ?? item.metrics?.rating ?? "").trim(),
         reviews: reviewsStr,
@@ -289,6 +294,36 @@ async function updateLead(workspaceId, leadId, payload) {
   }
   if (typeof payload?.notes === "string") {
     update.notes = payload.notes;
+  }
+  if (payload?.socials && typeof payload.socials === "object") {
+    if (payload.socials.instagram !== undefined) {
+      const rawIg = String(payload.socials.instagram || "").trim();
+      if (!rawIg) {
+        update["socials.instagram"] = "";
+        update["socialsSources.instagram"] = "";
+      } else {
+        const cleanIg = normalizeSocialProfileUrl(rawIg, "instagram");
+        if (!cleanIg) {
+          throw new ApiError(400, "Invalid Instagram handle or profile URL.");
+        }
+        update["socials.instagram"] = cleanIg;
+        update["socialsSources.instagram"] = "manual";
+      }
+    }
+    if (payload.socials.facebook !== undefined) {
+      const rawFb = String(payload.socials.facebook || "").trim();
+      if (!rawFb) {
+        update["socials.facebook"] = "";
+        update["socialsSources.facebook"] = "";
+      } else {
+        const cleanFb = normalizeSocialProfileUrl(rawFb, "facebook");
+        if (!cleanFb) {
+          throw new ApiError(400, "Invalid Facebook page handle or URL.");
+        }
+        update["socials.facebook"] = cleanFb;
+        update["socialsSources.facebook"] = "manual";
+      }
+    }
   }
   if (
     typeof payload?.status === "string" &&

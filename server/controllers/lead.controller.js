@@ -1,4 +1,5 @@
 const leadService = require("../services/lead.service");
+const socialEnrichService = require("../services/socialEnrich.service");
 const { asyncHandler } = require("../utils/asyncHandler");
 
 const listLeads = asyncHandler(async (req, res) => {
@@ -47,6 +48,22 @@ const bulkDeleteLeads = asyncHandler(async (req, res) => {
   res.json({ ok: true, deletedCount });
 });
 
+const getEnrichQuota = asyncHandler(async (req, res) => {
+  const quotas = await socialEnrichService.getEnrichQuotaStatus();
+  res.json(quotas);
+});
+
+const enrichSocials = asyncHandler(async (req, res) => {
+  const result = await socialEnrichService.enrichWorkspaceLeads({
+    workspaceId: req.workspace._id,
+    campaignId: req.body?.campaignId,
+    leadIds: req.body?.leadIds,
+    limit: req.body?.limit,
+    force: Boolean(req.body?.force),
+  });
+  res.json(result);
+});
+
 module.exports = {
   listLeads,
   importLeads,
@@ -54,4 +71,6 @@ module.exports = {
   logOutreach,
   deleteLead,
   bulkDeleteLeads,
+  getEnrichQuota,
+  enrichSocials,
 };

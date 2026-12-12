@@ -1,7 +1,12 @@
 import { ChevronRight, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cleanBusinessName, formatSocialLabel } from "../utils/csv";
-import { buildWhatsAppUrl, isMobileDevice } from "../utils/whatsapp";
+import {
+  buildInstagramLaunchUrl,
+  buildWhatsAppUrl,
+  isMobileDevice,
+} from "../utils/whatsapp";
+import MissingSocialAction from "./MissingSocialAction";
 
 const STATUS_STYLES = {
   pending: "bg-[#17122b] text-slate-200",
@@ -14,8 +19,11 @@ const STATUS_STYLES = {
 
 function MobileLeadCard({
   lead,
+  selected,
+  onToggleSelect,
   template,
   launchMode,
+  igLaunchMode,
   cleanNames,
   quotaInfo,
   onPatchLead,
@@ -53,10 +61,19 @@ function MobileLeadCard({
   return (
     <div
       className={`glass-card rounded-2xl p-4 space-y-3 transition ${
-        isContacted ? "opacity-65" : ""
-      }`}
+        selected ? "ring-1 ring-violet-500/70" : ""
+      } ${isContacted ? "opacity-65" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">
+        <div className="pt-1 shrink-0">
+          <input
+            type="checkbox"
+            aria-label={`Select ${nameDraft}`}
+            checked={selected}
+            onChange={() => onToggleSelect(lead._id)}
+            className="w-4 h-4 rounded accent-violet-500 cursor-pointer"
+          />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <div className="text-base font-semibold text-white truncate">
@@ -119,9 +136,9 @@ function MobileLeadCard({
             <option value="won">Won ★</option>
             <option value="ignored">Ignored</option>
           </select>
-          {socials.instagram && (
+          {socials.instagram ? (
             <a
-              href={socials.instagram}
+              href={buildInstagramLaunchUrl(socials.instagram, igLaunchMode)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {
@@ -132,8 +149,17 @@ function MobileLeadCard({
             >
               IG
             </a>
+          ) : (
+            <MissingSocialAction
+              lead={{ ...lead, businessName: nameDraft }}
+              platform="instagram"
+              cleanNames={cleanNames}
+              onCopyMessage={onCopyMessage}
+              onSaveHandle={onPatchLead}
+              compact
+            />
           )}
-          {socials.facebook && (
+          {socials.facebook ? (
             <a
               href={socials.facebook}
               target="_blank"
@@ -146,6 +172,15 @@ function MobileLeadCard({
             >
               FB
             </a>
+          ) : (
+            <MissingSocialAction
+              lead={{ ...lead, businessName: nameDraft }}
+              platform="facebook"
+              cleanNames={cleanNames}
+              onCopyMessage={onCopyMessage}
+              onSaveHandle={onPatchLead}
+              compact
+            />
           )}
         </div>
 
@@ -270,8 +305,12 @@ function MobileLeadCard({
 
 export default function MobileLeadList({
   leads,
+  selectedIds,
+  onToggleSelectLead,
+  onToggleSelectAll,
   template,
   launchMode,
+  igLaunchMode,
   cleanNames,
   quotaInfo,
   onPatchLead,
@@ -279,8 +318,29 @@ export default function MobileLeadList({
   onCopyMessage,
   emptyMessage,
 }) {
+  const selectedInView = leads.filter((l) => selectedIds?.has(l._id)).length;
+  const allSelected = leads.length > 0 && selectedInView === leads.length;
+
   return (
     <div className="md:hidden space-y-3.5">
+      {leads.length > 0 && (
+        <div className="glass-card rounded-xl px-3.5 py-2 flex items-center justify-between text-xs text-slate-300">
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={onToggleSelectAll}
+              className="w-4 h-4 rounded accent-violet-500 cursor-pointer"
+            />
+            <span>Select all visible ({leads.length})</span>
+          </label>
+          {selectedInView > 0 && (
+            <span className="text-violet-300 font-semibold">
+              {selectedInView} selected
+            </span>
+          )}
+        </div>
+      )}
       {leads.length === 0 ? (
         <div className="glass-card rounded-2xl p-8 text-center text-sm text-slate-400">
           {emptyMessage}
@@ -290,8 +350,11 @@ export default function MobileLeadList({
           <MobileLeadCard
             key={lead._id}
             lead={lead}
+            selected={Boolean(selectedIds?.has(lead._id))}
+            onToggleSelect={onToggleSelectLead}
             template={template}
             launchMode={launchMode}
+            igLaunchMode={igLaunchMode}
             cleanNames={cleanNames}
             quotaInfo={quotaInfo}
             onPatchLead={onPatchLead}

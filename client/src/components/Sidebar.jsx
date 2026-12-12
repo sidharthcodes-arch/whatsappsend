@@ -2,6 +2,7 @@ import {
   BarChart3,
   Building2,
   ChevronDown,
+  KeyRound,
   Layers,
   LayoutDashboard,
   LogOut,
@@ -28,6 +29,7 @@ const ADMIN_NAV_ITEMS = [
   { id: "admin_dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "admin_workspaces", label: "Workspaces", icon: Building2 },
   { id: "admin_users", label: "Users", icon: Users },
+  { id: "admin_credentials", label: "Credentials", icon: KeyRound },
   { id: "admin_settings", label: "Global Settings", icon: SlidersHorizontal },
 ];
 
