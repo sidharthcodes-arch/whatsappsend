@@ -96,7 +96,8 @@ erDiagram
 | `_id` | `ObjectId` | PK | |
 | `workspaceId` | `ObjectId` | ref `Workspace`, required, indexed | Tenant isolation |
 | `campaignId` | `ObjectId` | ref `Campaign`, default `null`, indexed | Optional campaign bucket |
-| `phone` | `String` | required, trim | Normalized deduplication phone |
+| `phone` | `String` | default `null`, trim | Normalized deduplication phone (optional for social-only leads) |
+| `dedupKey` | `String` | default `null`, trim | Canonical Maps URL / name+area+address key for no-phone deduplication |
 | `displayPhone` | `String` | default `""`, trim | Formatted phone for UI |
 | `waPhone` | `String` | default `""`, trim | E.164/WhatsApp target digits |
 | `businessName` | `String` | required, trim | Business name from Maps/CSV |
@@ -120,7 +121,8 @@ erDiagram
 | `createdAt` / `updatedAt` | `Date` | `timestamps: true` | Audit timestamps |
 
 **Indexes:**
-- `{ workspaceId: 1, phone: 1 }` (`unique: true` — guarantees zero duplicate phone records per workspace across CSV re-imports)
+- `{ workspaceId: 1, phone: 1 }` (`unique: true`, `partialFilterExpression: { phone: { $type: "string" } }` — guarantees zero duplicate phone records per workspace while allowing multiple no-phone leads; auto-migrated via `ensureLeadIndexes()`)
+- `{ workspaceId: 1, dedupKey: 1 }` (`unique: true`, `partialFilterExpression: { dedupKey: { $type: "string" } }` — deduplicates no-phone leads across CSV re-imports)
 - `{ workspaceId: 1, status: 1, createdAt: -1 }`
 - `{ campaignId: 1 }`, `{ category: 1 }`, `{ area: 1 }`
 

@@ -32,24 +32,46 @@ function extractIndianMobile(raw) {
 function normalizePhoneRecord(rawPhone, onlyMobile = false) {
   const raw = String(rawPhone || "").trim();
   const indianMobile = extractIndianMobile(raw);
-  if (onlyMobile && !indianMobile) return null;
 
-  const fallbackDigits = raw.replace(/\D/g, "");
   if (indianMobile) {
     return {
       phone: indianMobile,
       waPhone: `91${indianMobile}`,
       displayPhone: `+91 ${indianMobile}`,
+      isNonMobile: false,
     };
   }
+
+  const fallbackDigits = raw.replace(/\D/g, "");
   if (!fallbackDigits) return null;
+
+  if (onlyMobile) {
+    return {
+      phone: null,
+      waPhone: "",
+      displayPhone: raw || fallbackDigits,
+      isNonMobile: true,
+    };
+  }
 
   return {
     phone: fallbackDigits,
     waPhone:
       fallbackDigits.length === 10 ? `91${fallbackDigits}` : fallbackDigits,
     displayPhone: raw || fallbackDigits,
+    isNonMobile: false,
   };
+}
+
+function buildNoPhoneDedupKey({ mapsUrl = "", businessName = "", area = "", address = "" }) {
+  const urlMatch = String(mapsUrl || "").match(/\/maps\/place\/([^/?#]+)/i);
+  if (urlMatch && urlMatch[1]) {
+    return `place:${urlMatch[1].toLowerCase().slice(0, 120)}`;
+  }
+  const nameKey = slugify(businessName) || "business";
+  const areaKey = slugify(area) || "general";
+  const addrKey = slugify(address).slice(0, 48);
+  return `name:${nameKey}|${areaKey}${addrKey ? `|${addrKey}` : ""}`;
 }
 
 function parseReviewCount(val) {
@@ -70,6 +92,7 @@ module.exports = {
   classifyWebsiteField,
   extractIndianMobile,
   normalizePhoneRecord,
+  buildNoPhoneDedupKey,
   parseReviewCount,
   slugify,
 };

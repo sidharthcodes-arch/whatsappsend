@@ -11,6 +11,8 @@ export default function CsvImporterCard({
   onImportLeads,
   onlyMobile,
   onOnlyMobileChange,
+  allowNoPhone,
+  onAllowNoPhoneChange,
   cleanNames,
   onCleanNamesChange,
   statsLabel,
@@ -62,7 +64,7 @@ export default function CsvImporterCard({
     try {
       const leads = rows.map((row) => ({
         businessName: cleanBusinessName(row[cols.nameCol] || "Business", cleanNames),
-        phone: row[cols.phoneCol] || "",
+        phone: cols.phoneCol >= 0 ? (row[cols.phoneCol] || "") : "",
         category: cols.categoryCol >= 0 ? (row[cols.categoryCol] || "").trim() : "",
         website: cols.websiteCol >= 0 ? (row[cols.websiteCol] || "").trim() : "",
         instagram: cols.extraIgCol >= 0 ? (row[cols.extraIgCol] || "").trim() : "",
@@ -78,6 +80,7 @@ export default function CsvImporterCard({
         area: area.trim() || "General",
         campaignName: area.trim() || "General",
         onlyMobile,
+        allowNoPhone,
         leads,
       });
       clearFile();
@@ -88,7 +91,7 @@ export default function CsvImporterCard({
 
   const colSelects = [
     ["nameCol", "Name Col", false],
-    ["phoneCol", "Phone Col", false],
+    ["phoneCol", "Phone Col", true],
     ["categoryCol", "Category Col", true],
     ["websiteCol", "Website Col", true],
     ["ratingCol", "Rating Col", true],
@@ -267,7 +270,16 @@ export default function CsvImporterCard({
             onChange={(e) => onOnlyMobileChange(e.target.checked)}
             className="w-4 h-4 rounded accent-violet-500"
           />
-          Keep only 10-digit Indian mobile numbers
+          Keep only 10-digit Indian mobile numbers for WhatsApp
+        </label>
+        <label className="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={allowNoPhone}
+            onChange={(e) => onAllowNoPhoneChange(e.target.checked)}
+            className="w-4 h-4 rounded accent-violet-500"
+          />
+          Include leads without phone (for Website / IG / FB outreach)
         </label>
       </div>
 

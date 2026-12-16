@@ -208,7 +208,13 @@ function LeadRow({
       </td>
 
       <td className="py-3.5 px-3.5 font-mono text-slate-200 text-sm whitespace-nowrap">
-        {lead.displayPhone || lead.phone}
+        {lead.displayPhone || lead.phone ? (
+          <span>{lead.displayPhone || lead.phone}</span>
+        ) : (
+          <span className="font-sans text-xs px-2.5 py-1 rounded-lg bg-[#17122b] text-slate-400 shadow-sm">
+            No Phone
+          </span>
+        )}
       </td>
 
       <td className="py-3.5 px-3.5 space-y-1.5">
@@ -248,40 +254,49 @@ function LeadRow({
         >
           Copy
         </button>
-        <a
-          href={waHref}
-          {...targetAttr}
-          onClick={(e) => {
-            if (quotaInfo?.reached) {
-              const ok = window.confirm(
-                `Daily WhatsApp safety limit reached (${quotaInfo.used}/${quotaInfo.limit} sent today). Sending more risks a ban. Continue anyway?`,
-              );
-              if (!ok) {
-                e.preventDefault();
-                return;
+        {waHref ? (
+          <a
+            href={waHref}
+            {...targetAttr}
+            onClick={(e) => {
+              if (quotaInfo?.reached) {
+                const ok = window.confirm(
+                  `Daily WhatsApp safety limit reached (${quotaInfo.used}/${quotaInfo.limit} sent today). Sending more risks a ban. Continue anyway?`,
+                );
+                if (!ok) {
+                  e.preventDefault();
+                  return;
+                }
+              } else if (isContacted) {
+                const ok = window.confirm(
+                  `Already marked "${lead.status}" (sent ${lead.sentCount || 1}x). Send another message to ${nameDraft}?`,
+                );
+                if (!ok) {
+                  e.preventDefault();
+                  return;
+                }
               }
-            } else if (isContacted) {
-              const ok = window.confirm(
-                `Already marked "${lead.status}" (sent ${lead.sentCount || 1}x). Send another message to ${nameDraft}?`,
-              );
-              if (!ok) {
-                e.preventDefault();
-                return;
-              }
-            }
-            onLogOutreach(lead._id, "whatsapp");
-          }}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition ${
-            isContacted
-              ? "bg-[#1a1530] text-slate-300 hover:bg-[#251e42] shadow-sm"
-              : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-lg shadow-violet-950/70"
-          }`}
-        >
-          <span>
-            {isContacted ? `Send Again (${lead.sentCount || 1}x)` : "Send WhatsApp"}
+              onLogOutreach(lead._id, "whatsapp");
+            }}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-semibold text-xs sm:text-sm transition ${
+              isContacted
+                ? "bg-[#1a1530] text-slate-300 hover:bg-[#251e42] shadow-sm"
+                : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 shadow-lg shadow-violet-950/70"
+            }`}
+          >
+            <span>
+              {isContacted ? `Send Again (${lead.sentCount || 1}x)` : "Send WhatsApp"}
+            </span>
+            <span>➔</span>
+          </a>
+        ) : (
+          <span
+            title="No WhatsApp mobile number — use Instagram or Facebook outreach"
+            className="inline-flex items-center px-3 py-2 rounded-xl bg-[#130f24] text-slate-400 text-xs font-medium"
+          >
+            Social Only
           </span>
-          <span>➔</span>
-        </a>
+        )}
       </td>
     </tr>
   );

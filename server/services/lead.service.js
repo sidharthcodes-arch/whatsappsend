@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { Lead, LEAD_STATUSES } = require("../models/Lead.model");
+const { Lead, LEAD_STATUSES, ensureLeadIndexes } = require("../models/Lead.model");
 const { Campaign } = require("../models/Campaign.model");
 const {
   OutreachLog,
@@ -7,6 +7,7 @@ const {
 } = require("../models/OutreachLog.model");
 const { ApiError } = require("../utils/asyncHandler");
 const {
+  buildNoPhoneDedupKey,
   classifyWebsiteField,
   normalizeExternalUrl,
   normalizePhoneRecord,
@@ -57,6 +58,13 @@ async function listLeads(workspaceId, query) {
     filter["socials.website"] = "";
     filter["socials.instagram"] = "";
     filter["socials.facebook"] = "";
+  } else if (websiteFilter === "has_phone") {
+    filter.phone = { $type: "string", $ne: "" };
+  } else if (websiteFilter === "no_phone") {
+    filter.$and = filter.$and || [];
+    filter.$and.push({
+      $or: [{ phone: null }, { phone: "" }, { phone: { $exists: false } }],
+    });
   }
 
   if (query.maxReviews !== undefined && query.maxReviews !== "") {
@@ -127,12 +135,15 @@ async function listLeads(workspaceId, query) {
 async function importLeads({ workspaceId, userId, payload }) {
   const rawLeads = Array.isArray(payload?.leads) ? payload.leads : [];
   const onlyMobile = Boolean(payload?.onlyMobile);
+  const allowNoPhone = payload?.allowNoPhone !== false;
   const area = String(payload?.area || "General").trim() || "General";
   const niche = String(payload?.niche || "").trim();
 
   if (rawLeads.length === 0) {
     throw new ApiError(400, "No leads provided for import.");
   }
+
+  await ensureLeadIndexes();
 
   let campaign = null;
   if (payload?.campaignId) {
@@ -164,21 +175,21 @@ async function importLeads({ workspaceId, userId, payload }) {
     ).lean();
   }
 
-  const batchMap = new Map();
+  const batchPhoneMap = new Map();
+  const batchNoPhoneMap = new Map();
   let skippedInvalid = 0;
   let skippedBatchDupes = 0;
 
   for (const item of rawLeads) {
+    const businessName = String(item.businessName || item.name || "").trim();
     const phoneInfo = normalizePhoneRecord(
       item.phone || item.rawPhone,
       onlyMobile,
     );
-    if (!phoneInfo) {
+    const hasUsablePhone = Boolean(phoneInfo && phoneInfo.phone);
+
+    if (!hasUsablePhone && (!allowNoPhone || !businessName)) {
       skippedInvalid++;
-      continue;
-    }
-    if (batchMap.has(phoneInfo.phone)) {
-      skippedBatchDupes++;
       continue;
     }
 
@@ -201,36 +212,83 @@ async function importLeads({ workspaceId, userId, payload }) {
         ? item.reviewCount
         : parseReviewCount(reviewsStr);
 
-    batchMap.set(phoneInfo.phone, {
-      workspaceId,
-      campaignId: campaign._id,
-      phone: phoneInfo.phone,
-      waPhone: phoneInfo.waPhone,
-      displayPhone: phoneInfo.displayPhone,
-      businessName:
-        String(item.businessName || item.name || "Business").trim() ||
-        "Business",
-      category: String(item.category || "").trim(),
-      area: String(item.area || campaign.area || area).trim() || area,
-      socials: { website, instagram, facebook },
-      socialsSources: {
-        instagram: instagram ? "csv" : "",
-        facebook: facebook ? "csv" : "",
-      },
-      metrics: {
-        rating: String(item.rating ?? item.metrics?.rating ?? "").trim(),
-        reviews: reviewsStr,
-        reviewCount,
-      },
-      address: String(item.address || "").trim(),
-      mapsUrl: String(item.mapsUrl || "").trim(),
-      status: "pending",
-      createdBy: userId,
-    });
+    const leadArea = String(item.area || campaign.area || area).trim() || area;
+    const address = String(item.address || "").trim();
+    const mapsUrl = String(item.mapsUrl || "").trim();
+
+    if (hasUsablePhone) {
+      if (batchPhoneMap.has(phoneInfo.phone)) {
+        skippedBatchDupes++;
+        continue;
+      }
+      batchPhoneMap.set(phoneInfo.phone, {
+        workspaceId,
+        campaignId: campaign._id,
+        phone: phoneInfo.phone,
+        dedupKey: null,
+        waPhone: phoneInfo.waPhone,
+        displayPhone: phoneInfo.displayPhone,
+        businessName: businessName || "Business",
+        category: String(item.category || "").trim(),
+        area: leadArea,
+        socials: { website, instagram, facebook },
+        socialsSources: {
+          instagram: instagram ? "csv" : "",
+          facebook: facebook ? "csv" : "",
+        },
+        metrics: {
+          rating: String(item.rating ?? item.metrics?.rating ?? "").trim(),
+          reviews: reviewsStr,
+          reviewCount,
+        },
+        address,
+        mapsUrl,
+        status: "pending",
+        createdBy: userId,
+      });
+    } else {
+      const dedupKey = buildNoPhoneDedupKey({
+        mapsUrl,
+        businessName,
+        area: leadArea,
+        address,
+      });
+      if (batchNoPhoneMap.has(dedupKey)) {
+        skippedBatchDupes++;
+        continue;
+      }
+      batchNoPhoneMap.set(dedupKey, {
+        workspaceId,
+        campaignId: campaign._id,
+        phone: null,
+        dedupKey,
+        waPhone: "",
+        displayPhone: phoneInfo?.displayPhone || "",
+        businessName,
+        category: String(item.category || "").trim(),
+        area: leadArea,
+        socials: { website, instagram, facebook },
+        socialsSources: {
+          instagram: instagram ? "csv" : "",
+          facebook: facebook ? "csv" : "",
+        },
+        metrics: {
+          rating: String(item.rating ?? item.metrics?.rating ?? "").trim(),
+          reviews: reviewsStr,
+          reviewCount,
+        },
+        address,
+        mapsUrl,
+        status: "pending",
+        createdBy: userId,
+      });
+    }
   }
 
-  const candidatePhones = Array.from(batchMap.keys());
-  if (candidatePhones.length === 0) {
+  const candidatePhones = Array.from(batchPhoneMap.keys());
+  const candidateDedupKeys = Array.from(batchNoPhoneMap.keys());
+
+  if (candidatePhones.length === 0 && candidateDedupKeys.length === 0) {
     return {
       ok: true,
       campaign,
@@ -241,15 +299,32 @@ async function importLeads({ workspaceId, userId, payload }) {
     };
   }
 
-  const existingDocs = await Lead.find(
-    { workspaceId, phone: { $in: candidatePhones } },
-    { phone: 1 },
-  ).lean();
-  const existingSet = new Set(existingDocs.map((d) => d.phone));
+  const [existingPhoneDocs, existingKeyDocs] = await Promise.all([
+    candidatePhones.length > 0
+      ? Lead.find(
+          { workspaceId, phone: { $in: candidatePhones } },
+          { phone: 1 },
+        ).lean()
+      : [],
+    candidateDedupKeys.length > 0
+      ? Lead.find(
+          { workspaceId, dedupKey: { $in: candidateDedupKeys } },
+          { dedupKey: 1 },
+        ).lean()
+      : [],
+  ]);
+
+  const existingPhoneSet = new Set(existingPhoneDocs.map((d) => d.phone));
+  const existingKeySet = new Set(existingKeyDocs.map((d) => d.dedupKey));
 
   const toInsert = [];
-  for (const [phone, doc] of batchMap.entries()) {
-    if (!existingSet.has(phone)) {
+  for (const [phone, doc] of batchPhoneMap.entries()) {
+    if (!existingPhoneSet.has(phone)) {
+      toInsert.push(doc);
+    }
+  }
+  for (const [dedupKey, doc] of batchNoPhoneMap.entries()) {
+    if (!existingKeySet.has(dedupKey)) {
       toInsert.push(doc);
     }
   }
@@ -269,7 +344,10 @@ async function importLeads({ workspaceId, userId, payload }) {
   }
 
   const duplicateCount =
-    existingSet.size + skippedBatchDupes + (toInsert.length - insertedCount);
+    existingPhoneSet.size +
+    existingKeySet.size +
+    skippedBatchDupes +
+    (toInsert.length - insertedCount);
 
   return {
     ok: true,

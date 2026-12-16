@@ -170,6 +170,7 @@ function DashboardShell() {
   );
   const [cleanNames, setCleanNames] = useState(true);
   const [onlyMobile, setOnlyMobile] = useState(true);
+  const [allowNoPhone, setAllowNoPhone] = useState(true);
   const [importBanner, setImportBanner] = useState("");
   const [toast, setToast] = useState("");
   const [cooldownSec, setCooldownSec] = useState(0);
@@ -628,6 +629,9 @@ function DashboardShell() {
           return false;
         if (filters.websiteFilter === "has_facebook" && !socials.facebook)
           return false;
+        if (filters.websiteFilter === "has_phone" && !lead.phone) return false;
+        if (filters.websiteFilter === "no_phone" && Boolean(lead.phone))
+          return false;
         if (
           filters.websiteFilter === "no_web_no_social" &&
           (socials.website || socials.instagram || socials.facebook)
@@ -682,7 +686,7 @@ function DashboardShell() {
   function formatImportSummary(resp) {
     const parts = [`+${resp.insertedCount} new`, `${resp.duplicateCount} dupes`];
     if (resp.skippedInvalid > 0) {
-      parts.push(`${resp.skippedInvalid} skipped (no valid mobile)`);
+      parts.push(`${resp.skippedInvalid} skipped (missing name/phone)`);
     }
     return parts.join(" · ");
   }
@@ -1303,6 +1307,8 @@ function DashboardShell() {
                     onImportLeads={handleImportLeads}
                     onlyMobile={onlyMobile}
                     onOnlyMobileChange={setOnlyMobile}
+                    allowNoPhone={allowNoPhone}
+                    onAllowNoPhoneChange={setAllowNoPhone}
                     cleanNames={cleanNames}
                     onCleanNamesChange={setCleanNames}
                     statsLabel={statsLabel}

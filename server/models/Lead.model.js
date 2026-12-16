@@ -25,7 +25,12 @@ const leadSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: true,
+      default: null,
+      trim: true,
+    },
+    dedupKey: {
+      type: String,
+      default: null,
       trim: true,
     },
     displayPhone: { type: String, default: "", trim: true },
@@ -70,12 +75,54 @@ const leadSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// Compound unique key isolates duplicate checks per workspace
-leadSchema.index({ workspaceId: 1, phone: 1 }, { unique: true });
+// Partial unique indexes isolate duplicate checks per workspace while allowing multiple no-phone leads
+leadSchema.index(
+  { workspaceId: 1, phone: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { phone: { $type: "string" } },
+  },
+);
+leadSchema.index(
+  { workspaceId: 1, dedupKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { dedupKey: { $type: "string" } },
+  },
+);
 leadSchema.index({ workspaceId: 1, status: 1, createdAt: -1 });
 leadSchema.index({ workspaceId: 1, socialsCheckedAt: 1 });
 
+const Lead = mongoose.models.Lead || mongoose.model("Lead", leadSchema);
+
+let ensureIndexesPromise = null;
+
+/**
+ * Migrates legacy non-partial workspaceId_1_phone_1 unique index once per process
+ * so multiple no-phone leads (phone: null) can coexist in a workspace.
+ */
+async function ensureLeadIndexes() {
+  if (ensureIndexesPromise) return ensureIndexesPromise;
+  ensureIndexesPromise = (async () => {
+    const indexes = await Lead.collection.indexes().catch(() => []);
+    const legacyPhoneIdx = indexes.find(
+      (idx) =>
+        idx.name === "workspaceId_1_phone_1" && !idx.partialFilterExpression,
+    );
+    if (legacyPhoneIdx) {
+      await Lead.updateMany({ phone: "" }, { $set: { phone: null } });
+      await Lead.collection.dropIndex("workspaceId_1_phone_1");
+    }
+    await Lead.syncIndexes();
+  })().catch((err) => {
+    ensureIndexesPromise = null;
+    throw err;
+  });
+  return ensureIndexesPromise;
+}
+
 module.exports = {
-  Lead: mongoose.models.Lead || mongoose.model("Lead", leadSchema),
+  Lead,
   LEAD_STATUSES,
+  ensureLeadIndexes,
 };

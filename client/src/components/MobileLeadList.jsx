@@ -84,7 +84,7 @@ function MobileLeadCard({
             </span>
           </div>
           <div className="text-xs text-slate-400 truncate mt-0.5">
-            {lead.address || lead.displayPhone || lead.phone}
+            {lead.address || lead.displayPhone || lead.phone || "No phone · Social outreach"}
           </div>
         </div>
 
@@ -184,40 +184,50 @@ function MobileLeadCard({
           )}
         </div>
 
-        <a
-          href={waHref}
-          {...targetAttr}
-          onClick={(e) => {
-            if (quotaInfo?.reached) {
-              const ok = window.confirm(
-                `Daily WhatsApp safety limit reached (${quotaInfo.used}/${quotaInfo.limit} sent today). Sending more risks a ban. Continue anyway?`,
-              );
-              if (!ok) {
-                e.preventDefault();
-                return;
+        {waHref ? (
+          <a
+            href={waHref}
+            {...targetAttr}
+            onClick={(e) => {
+              if (quotaInfo?.reached) {
+                const ok = window.confirm(
+                  `Daily WhatsApp safety limit reached (${quotaInfo.used}/${quotaInfo.limit} sent today). Sending more risks a ban. Continue anyway?`,
+                );
+                if (!ok) {
+                  e.preventDefault();
+                  return;
+                }
+              } else if (isContacted) {
+                const ok = window.confirm(
+                  `Already marked "${lead.status}" (sent ${lead.sentCount || 1}x). Send another message to ${nameDraft}?`,
+                );
+                if (!ok) {
+                  e.preventDefault();
+                  return;
+                }
               }
-            } else if (isContacted) {
-              const ok = window.confirm(
-                `Already marked "${lead.status}" (sent ${lead.sentCount || 1}x). Send another message to ${nameDraft}?`,
-              );
-              if (!ok) {
-                e.preventDefault();
-                return;
-              }
-            }
-            onLogOutreach(lead._id, "whatsapp");
-          }}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-sm transition shrink-0 ${
-            isContacted
-              ? "bg-[#1a1530] text-slate-200 shadow-sm"
-              : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-950/70"
-          }`}
-        >
-          <Send className="w-4 h-4" />
-          <span>
-            {isContacted ? `Send Again (${lead.sentCount || 1}x)` : "Send WhatsApp"}
-          </span>
-        </a>
+              onLogOutreach(lead._id, "whatsapp");
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-sm transition shrink-0 ${
+              isContacted
+                ? "bg-[#1a1530] text-slate-200 shadow-sm"
+                : "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-950/70"
+            }`}
+          >
+            <Send className="w-4 h-4" />
+            <span>
+              {isContacted ? `Send Again (${lead.sentCount || 1}x)` : "Send WhatsApp"}
+            </span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onCopyMessage({ ...lead, businessName: nameDraft })}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#17122b] text-slate-200 font-semibold text-xs shrink-0 shadow-sm"
+          >
+            Copy Msg (IG/FB)
+          </button>
+        )}
       </div>
 
       {expanded && (
@@ -259,7 +269,7 @@ function MobileLeadCard({
             <div className="soft-tile rounded-lg p-2.5">
               <span className="text-slate-500 block">Phone</span>
               <span className="font-mono text-slate-200">
-                {lead.displayPhone || lead.phone}
+                {lead.displayPhone || lead.phone || "No Phone"}
               </span>
             </div>
             <div className="soft-tile rounded-lg p-2.5">

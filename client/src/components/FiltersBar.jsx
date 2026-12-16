@@ -131,6 +131,8 @@ export default function FiltersBar({
             <option value="has_website">Has Real Website</option>
             <option value="has_instagram">Has Instagram</option>
             <option value="has_facebook">Has Facebook</option>
+            <option value="has_phone">Has Phone / WhatsApp</option>
+            <option value="no_phone">No Phone · Social Only</option>
             <option value="no_web_no_social">No Website &amp; No Socials</option>
           </select>
         </div>

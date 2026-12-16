@@ -17,12 +17,15 @@
     total: 0,
     scannedCount: 0,
     skippedCount: 0,
+    skipReasons: { noPhone: 0, nonMobile: 0, duplicate: 0, notLoaded: 0 },
+    skippedLog: [],
     leads: [],
     seenKeys: [],
     seenPhones: [],
     lastScrollTop: 0,
     queryLabel: "",
     onlyMobile: true,
+    includeNoPhone: true,
     dedupPhones: true,
     rangeMode: false,
     rangeStartKey: "",
@@ -273,40 +276,233 @@
     });
   }
 
-  async function waitForPanelLoad(card, prevTitle) {
-    const expectedTitle = S.cleanBusinessName(card.getAttribute("aria-label") || "");
-    const maxAttempts = 28; // ~3.3s max
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      if (stopRequested) return false;
-      const h1 = document.querySelector("h1.DUwDvf");
-      const currentTitle = S.cleanBusinessName(h1?.textContent || "");
-      if (
-        currentTitle &&
-        (currentTitle !== prevTitle ||
-          (expectedTitle && currentTitle.toLowerCase().includes(expectedTitle.slice(0, 12).toLowerCase())))
-      ) {
-        await sleep(280);
-        return true;
-      }
-      await sleep(120);
-    }
-    await sleep(300);
-    return true;
+  function getVisibleHeading(root = document) {
+    const headings = Array.from(root.querySelectorAll("h1.DUwDvf"));
+    return (
+      headings.find((el) => el.offsetParent !== null && !el.closest('[aria-hidden="true"]')) ||
+      headings[0] ||
+      null
+    );
   }
 
-  function extractDetailsFromPanel(card) {
-    const main = document.querySelector('div[role="main"]') || document;
-    const h1 = main.querySelector("h1.DUwDvf") || document.querySelector("h1.DUwDvf");
+  function getDetailsPanel(feedContainer = null) {
+    const feed = feedContainer || getFeedContainer();
+    const isNotFeed = (el) => Boolean(el && el !== feed && (!feed || !el.contains(feed)));
+
+    const mains = Array.from(document.querySelectorAll('div[role="main"]')).filter(isNotFeed);
+    const labeledMain = mains.find(
+      (el) => el.getAttribute("aria-label") && el.offsetParent !== null,
+    );
+    if (labeledMain) return labeledMain;
+
+    const h1 = getVisibleHeading();
+    if (h1) {
+      const roleMain = h1.closest('div[role="main"]');
+      if (isNotFeed(roleMain)) return roleMain;
+      const region = h1.closest('div[role="region"]');
+      if (isNotFeed(region)) return region;
+    }
+
+    const detailMain = mains.find((el) =>
+      Boolean(
+        el.querySelector(
+          'h1.DUwDvf, [data-item-id^="phone:tel:"], [data-item-id="address"], a[data-item-id="authority"]',
+        ),
+      ),
+    );
+    return detailMain || document;
+  }
+
+  async function clickCardReliably(card) {
+    if (!card) return;
+    card.scrollIntoView({ block: "center" });
+    // Let Google Maps scroll/virtualizer settle so the click handler isn't ignored
+    await sleep(260);
+    const rect = card.getBoundingClientRect();
+    const clientX = Math.round(rect.left + rect.width / 2);
+    const clientY = Math.round(rect.top + rect.height / 2);
+    const evtOpts = { bubbles: true, cancelable: true, view: window, clientX, clientY };
+    try {
+      card.dispatchEvent(new PointerEvent("pointerdown", evtOpts));
+      card.dispatchEvent(new MouseEvent("mousedown", evtOpts));
+      card.dispatchEvent(new PointerEvent("pointerup", evtOpts));
+      card.dispatchEvent(new MouseEvent("mouseup", evtOpts));
+    } catch {
+      // Fallback if PointerEvent constructor is restricted
+    }
+    card.focus({ preventScroll: true });
+    card.click();
+  }
+
+  function isPanelLoading(panel) {
+    if (!panel || panel === document) return false;
+    return Boolean(panel.querySelector('[role="progressbar"], [aria-busy="true"]'));
+  }
+
+  function hasDetailsBodyMounted(panel) {
+    if (!panel) return false;
+    // Only match actual Place Details action rows (address/phone/website),
+    // NOT header rating/category tags which render prematurely from search cache.
+    return Boolean(
+      panel.querySelector(
+        '[data-item-id="address"], [data-item-id^="phone:tel:"], [data-item-id*="phone"], a[data-item-id="authority"], [aria-label^="Phone:"], [aria-label^="Address:"]',
+      ),
+    );
+  }
+
+  function buildDetailsSignature(d) {
+    return JSON.stringify([
+      d.title,
+      d.rawPhone,
+      d.category,
+      d.website,
+      d.instagram,
+      d.facebook,
+      d.rating,
+      d.reviews,
+      d.address,
+    ]);
+  }
+
+  function extractPlaceSlug(href) {
+    const m = String(href || "").match(/\/maps\/place\/([^/?]+)/i);
+    return m ? m[1] : "";
+  }
+
+  /**
+   * Blocks until the clicked card's details panel has switched AND all extracted
+   * fields stabilize across consecutive polls with no loading spinner active.
+   */
+  async function waitAndExtractLead(card, prevTitle, prevHref, feedContainer) {
+    const expectedTitle = S.cleanBusinessName(card.getAttribute("aria-label") || "");
+    const expectedPrefix = expectedTitle.slice(0, 8).toLowerCase();
+    const expectedSlug = extractPlaceSlug(card.getAttribute("href") || card.href || "");
+
+    let panelSwitched = false;
+
+    // Phase 1: Wait up to ~15s for the panel to switch specifically to THIS card
+    // (Google Maps can take 8-12s on throttled places; never accept a delayed previous card)
+    for (let attempt = 0; attempt < 75; attempt++) {
+      if (stopRequested) return { loaded: false, details: null };
+
+      await sleep(200);
+      const panel = getDetailsPanel(feedContainer);
+      const h1 = getVisibleHeading(panel) || getVisibleHeading(document);
+      const currentTitle = S.cleanBusinessName(h1?.textContent || "");
+      const panelLabel = S.cleanBusinessName(
+        panel !== document ? panel.getAttribute?.("aria-label") || "" : "",
+      );
+      const activeTitle = currentTitle || panelLabel;
+      const currentHref = window.location.href;
+      const hrefChanged = currentHref !== prevHref;
+      const hrefMatchesCard = Boolean(expectedSlug && currentHref.includes(expectedSlug));
+
+      const matchesExpected = expectedPrefix
+        ? activeTitle.toLowerCase().includes(expectedPrefix)
+        : Boolean(activeTitle && activeTitle !== prevTitle);
+
+      const matchesCard = Boolean(
+        matchesExpected || (hrefMatchesCard && activeTitle && activeTitle !== prevTitle),
+      );
+
+      const titleSwitched = Boolean(
+        activeTitle && activeTitle !== prevTitle && matchesCard,
+      );
+      const sameNameDifferentPlace = Boolean(
+        activeTitle && hrefChanged && attempt >= 4 && matchesCard,
+      );
+      const alreadyOpenCard = Boolean(
+        activeTitle &&
+          matchesExpected &&
+          (hrefMatchesCard || !expectedSlug) &&
+          attempt >= 3 &&
+          hasDetailsBodyMounted(panel),
+      );
+
+      if (titleSwitched || sameNameDifferentPlace || alreadyOpenCard) {
+        panelSwitched = true;
+        break;
+      }
+
+      // Only retry clicking if Maps hasn't even started navigating to this card yet
+      if ((attempt === 15 || attempt === 35) && !hrefChanged && !hrefMatchesCard) {
+        await clickCardReliably(card);
+      }
+    }
+
+    if (!panelSwitched) {
+      return { loaded: false, details: null };
+    }
+
+    // Phase 2: Do not move on until all lead fields stop changing & no spinner is active
+    let prevSig = "";
+    let stableTicks = 0;
+    let nudgedScroll = false;
+    let latestDetails = extractDetailsFromPanel(card, feedContainer);
+
+    for (let tick = 0; tick < 24; tick++) {
+      if (stopRequested) return { loaded: false, details: null };
+
+      await sleep(220);
+      const panel = getDetailsPanel(feedContainer);
+      const loading = isPanelLoading(panel);
+      const bodyMounted = hasDetailsBodyMounted(panel);
+      latestDetails = extractDetailsFromPanel(card, feedContainer);
+
+      // Gentle nudge scroll inside details panel if phone row hasn't rendered yet
+      if (!latestDetails.rawPhone && tick === 3 && !nudgedScroll && panel !== document) {
+        nudgedScroll = true;
+        try {
+          panel.scrollTop = Math.max(panel.scrollTop, 200);
+        } catch {
+          // Ignore non-scrollable container
+        }
+      }
+
+      const sig = buildDetailsSignature(latestDetails);
+      const hasPhone = Boolean(latestDetails.rawPhone);
+      const minTicksMet = hasPhone ? true : tick >= 5;
+      const neededStable = hasPhone ? 2 : 3;
+
+      if (!loading && (bodyMounted || tick >= 9) && minTicksMet && sig === prevSig) {
+        stableTicks++;
+        if (stableTicks >= neededStable) {
+          return { loaded: true, details: latestDetails };
+        }
+      } else {
+        stableTicks = 0;
+      }
+      prevSig = sig;
+    }
+
+    return { loaded: true, details: latestDetails };
+  }
+
+  function extractDetailsFromPanel(card, feedContainer) {
+    const main = getDetailsPanel(feedContainer);
+    const h1 = getVisibleHeading(main) || getVisibleHeading(document);
     const rawTitle = h1?.textContent || card.getAttribute("aria-label") || "Business";
     const title = S.cleanBusinessName(rawTitle) || "Business";
 
-    // Phone extraction (primary button data-item-id, then aria-label / tel: fallbacks)
-    const phoneBtn = main.querySelector('button[data-item-id^="phone:tel:"]');
-    let rawPhone = phoneBtn
-      ? phoneBtn.getAttribute("data-item-id").replace(/^phone:tel:/i, "")
-      : "";
+    // Broadened phone extraction across button/div/anchor elements
+    const phoneEl =
+      main.querySelector('[data-item-id^="phone:tel:"]') ||
+      main.querySelector('[data-item-id*="phone"]');
+    let rawPhone = "";
+    if (phoneEl) {
+      const itemId = phoneEl.getAttribute("data-item-id") || "";
+      if (/^phone:tel:/i.test(itemId)) {
+        rawPhone = itemId.replace(/^phone:tel:/i, "");
+      } else {
+        rawPhone =
+          phoneEl.querySelector(".Io6YTe")?.textContent ||
+          phoneEl.getAttribute("aria-label")?.replace(/^Phone:\s*/i, "") ||
+          phoneEl.textContent ||
+          "";
+      }
+    }
     if (!rawPhone) {
-      const ariaPhone = main.querySelector('button[aria-label^="Phone:"]');
+      const ariaPhone = main.querySelector('[aria-label^="Phone:"]');
       if (ariaPhone) {
         rawPhone = ariaPhone.getAttribute("aria-label").replace(/^Phone:\s*/i, "");
       }
@@ -409,6 +605,8 @@
     const mode = options.mode || "batch";
     const batchLimit = Math.max(1, Number(options.batchLimit) || 25);
     const onlyMobile = options.onlyMobile !== undefined ? Boolean(options.onlyMobile) : state.onlyMobile;
+    const includeNoPhone =
+      options.includeNoPhone !== undefined ? Boolean(options.includeNoPhone) : state.includeNoPhone;
     const dedupPhones = options.dedupPhones !== undefined ? Boolean(options.dedupPhones) : state.dedupPhones;
     const queryLabel = options.queryLabel || state.queryLabel || getSearchQuery();
 
@@ -434,6 +632,13 @@
     const leads = Array.isArray(state.leads) ? [...state.leads] : [];
     let scannedCount = state.scannedCount || 0;
     let skippedCount = state.skippedCount || 0;
+    const skipReasons = {
+      noPhone: state.skipReasons?.noPhone || 0,
+      nonMobile: state.skipReasons?.nonMobile || 0,
+      duplicate: state.skipReasons?.duplicate || 0,
+      notLoaded: state.skipReasons?.notLoaded || 0,
+    };
+    const skippedLog = Array.isArray(state.skippedLog) ? [...state.skippedLog] : [];
     let sessionSaved = 0;
     let stallScrolls = 0;
 
@@ -447,6 +652,7 @@
       isFinished: false,
       mode,
       onlyMobile,
+      includeNoPhone,
       dedupPhones,
       queryLabel,
       statusText: "Scanning Google Maps listings...",
@@ -488,24 +694,52 @@
         seenKeys.add(key);
         scannedCount++;
 
-        const prevTitle = S.cleanBusinessName(document.querySelector("h1.DUwDvf")?.textContent || "");
-        card.scrollIntoView({ block: "center" });
-        card.click();
-        await waitForPanelLoad(card, prevTitle);
+        const prevTitle = S.cleanBusinessName(getVisibleHeading()?.textContent || "");
+        const prevHref = window.location.href;
+        await clickCardReliably(card);
+        const { loaded, details } = await waitAndExtractLead(card, prevTitle, prevHref, feed);
         if (stopRequested) break outer;
 
-        const details = extractDetailsFromPanel(card);
-        const mobile10 = S.extractIndianMobile(details.rawPhone);
-        const fallbackDigits = details.rawPhone.replace(/\D/g, "");
+        const mobile10 = loaded && details ? S.extractIndianMobile(details.rawPhone) : null;
+        const fallbackDigits = loaded && details ? details.rawPhone.replace(/\D/g, "") : "";
         const finalPhone = onlyMobile ? mobile10 : mobile10 || fallbackDigits;
 
-        if (!finalPhone || (dedupPhones && seenPhones.has(finalPhone))) {
+        const pushSkipped = (title, reason, rawPhone = "") => {
+          skippedLog.push({ title: title || "Listing", reason, rawPhone });
+          if (skippedLog.length > 40) skippedLog.shift();
+        };
+
+        if (!loaded || !details) {
           skippedCount++;
+          skipReasons.notLoaded++;
+          const cardName = S.cleanBusinessName(card.getAttribute("aria-label") || "Listing");
+          pushSkipped(cardName, "Panel failed to load");
+          console.log(`[Bigri Batta] ⚠ Skipped (panel failed to load): ${cardName}`);
+        } else if (!finalPhone && !includeNoPhone) {
+          if (!details.rawPhone) {
+            skippedCount++;
+            skipReasons.noPhone++;
+            pushSkipped(details.title, "No phone on Maps");
+            console.log(`[Bigri Batta] ⚠ Skipped (no phone on Maps): ${details.title}`);
+          } else {
+            skippedCount++;
+            skipReasons.nonMobile++;
+            pushSkipped(details.title, "Landline / Non-mobile", details.rawPhone);
+            console.log(`[Bigri Batta] ⚠ Skipped (non-mobile / landline "${details.rawPhone}"): ${details.title}`);
+          }
+        } else if (finalPhone && dedupPhones && seenPhones.has(finalPhone)) {
+          skippedCount++;
+          skipReasons.duplicate++;
+          pushSkipped(details.title, "Duplicate phone", details.rawPhone);
+          console.log(`[Bigri Batta] ⚠ Skipped (duplicate phone ${finalPhone}): ${details.title}`);
         } else {
-          seenPhones.add(finalPhone);
+          if (finalPhone) {
+            seenPhones.add(finalPhone);
+          }
+          const savedPhone = finalPhone ? (mobile10 || finalPhone) : (details.rawPhone || "");
           leads.push({
             title: details.title,
-            phone: mobile10 || finalPhone,
+            phone: savedPhone,
             category: details.category,
             website: details.website,
             instagram: details.instagram,
@@ -516,6 +750,9 @@
             mapsUrl: details.mapsUrl,
           });
           sessionSaved++;
+          console.log(
+            `[Bigri Batta] ✓ Saved ${details.title}: ${savedPhone || "(no phone - IG/FB lead)"}`,
+          );
         }
 
         const totalTarget =
@@ -526,10 +763,12 @@
           mode === "batch"
             ? Math.round((sessionSaved / batchLimit) * 100)
             : Math.round(((i + 1) / Math.max(1, cards.length)) * 100);
-        const status =
+        const skipHint = formatSkipSummary(skipReasons);
+        const baseStatus =
           mode === "batch"
             ? `Batch: ${sessionSaved}/${batchLimit} saved · ${scannedCount} scanned`
             : `Scanned ${scannedCount} places · ${leads.length} saved`;
+        const status = skipHint ? `${baseStatus} (${skipHint})` : baseStatus;
 
         renderWidget({
           title: "Bigri Batta Scraper",
@@ -546,6 +785,8 @@
           total: totalTarget,
           scannedCount,
           skippedCount,
+          skipReasons,
+          skippedLog,
           leads,
           seenKeys: Array.from(seenKeys),
           seenPhones: Array.from(seenPhones),
@@ -575,13 +816,19 @@
     }
 
     running = false;
+    const skipHint = formatSkipSummary(skipReasons);
     const finalStatus = stopRequested
-      ? `Paused · ${leads.length} leads saved (${scannedCount} scanned)`
-      : `Done! ${leads.length} leads ready for Bigri Batta CSV`;
+      ? `Paused · ${leads.length} saved (${scannedCount} scanned${skipHint ? `, ${skipHint}` : ""})`
+      : `Done! ${leads.length} saved (${scannedCount} scanned${skipHint ? `, ${skipHint}` : ""})`;
 
     await setStorageState({
       isScraping: false,
       isFinished: true,
+      scannedCount,
+      skippedCount,
+      skipReasons,
+      skippedLog,
+      leads,
       lastScrollTop: feed ? feed.scrollTop : 0,
       statusText: finalStatus,
     });
@@ -593,6 +840,16 @@
       savedCount: leads.length,
       mode: "done",
     });
+  }
+
+  function formatSkipSummary(reasons = {}) {
+    const parts = [
+      reasons.noPhone ? `${reasons.noPhone} no phone` : "",
+      reasons.nonMobile ? `${reasons.nonMobile} landline` : "",
+      reasons.duplicate ? `${reasons.duplicate} dup` : "",
+      reasons.notLoaded ? `${reasons.notLoaded} timeout` : "",
+    ].filter(Boolean);
+    return parts.join(", ");
   }
 
   function iReachedEnd(cards, seenKeys, keyFn) {

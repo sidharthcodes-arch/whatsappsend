@@ -186,9 +186,23 @@ export function savePreviewState(state) {
   localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(state));
 }
 
+function buildPreviewNoPhoneKey(item, area) {
+  const urlMatch = String(item.mapsUrl || "").match(/\/maps\/place\/([^/?#]+)/i);
+  if (urlMatch && urlMatch[1]) {
+    return `place:${urlMatch[1].toLowerCase().slice(0, 120)}`;
+  }
+  const slug = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  return `name:${slug(item.businessName) || "business"}|${slug(area) || "general"}|${slug(item.address).slice(0, 48)}`;
+}
+
 export function importLeadsInPreview(state, workspaceId, payload) {
   const area = String(payload.area || "General").trim() || "General";
   const campName = String(payload.campaignName || area).trim() || "General";
+  const allowNoPhone = payload.allowNoPhone !== false;
   let campaign = payload.campaignId
     ? state.campaigns.find(
         (c) => c.workspaceId === workspaceId && c._id === payload.campaignId,
@@ -213,30 +227,53 @@ export function importLeadsInPreview(state, workspaceId, payload) {
 
   const existingPhones = new Set(
     state.leads
-      .filter((l) => l.workspaceId === workspaceId)
+      .filter((l) => l.workspaceId === workspaceId && l.phone)
       .map((l) => l.phone),
+  );
+  const existingKeys = new Set(
+    state.leads
+      .filter((l) => l.workspaceId === workspaceId && l.dedupKey)
+      .map((l) => l.dedupKey),
   );
   let insertedCount = 0;
   let duplicateCount = 0;
   let skippedInvalid = 0;
 
   for (const item of payload.leads || []) {
-    const mobile = extractIndianMobile(item.phone);
-    const digits = String(item.phone || "").replace(/\D/g, "");
-    if (payload.onlyMobile && !mobile) {
+    const businessName = String(item.businessName || "").trim();
+    const rawPhone = String(item.phone || "").trim();
+    const mobile = extractIndianMobile(rawPhone);
+    const digits = rawPhone.replace(/\D/g, "");
+    const usablePhone = mobile || (!payload.onlyMobile ? digits : "");
+
+    if (!usablePhone && (!allowNoPhone || !businessName)) {
       skippedInvalid++;
       continue;
     }
-    const phone = mobile || digits;
-    if (!phone) {
-      skippedInvalid++;
-      continue;
+
+    let phone = null;
+    let dedupKey = null;
+    let waPhone = "";
+    let displayPhone = "";
+
+    if (usablePhone) {
+      if (existingPhones.has(usablePhone)) {
+        duplicateCount++;
+        continue;
+      }
+      existingPhones.add(usablePhone);
+      phone = usablePhone;
+      waPhone = mobile ? `91${mobile}` : digits.length === 10 ? `91${digits}` : digits;
+      displayPhone = mobile ? `+91 ${mobile}` : rawPhone;
+    } else {
+      dedupKey = buildPreviewNoPhoneKey(item, area);
+      if (existingKeys.has(dedupKey)) {
+        duplicateCount++;
+        continue;
+      }
+      existingKeys.add(dedupKey);
+      displayPhone = rawPhone;
     }
-    if (existingPhones.has(phone)) {
-      duplicateCount++;
-      continue;
-    }
-    existingPhones.add(phone);
 
     const separated = classifyWebsiteField(item.website);
     const instagram =
@@ -249,9 +286,10 @@ export function importLeadsInPreview(state, workspaceId, payload) {
       workspaceId,
       campaignId: { _id: campaign._id, name: campaign.name, area: campaign.area },
       phone,
-      waPhone: mobile ? `91${mobile}` : digits.length === 10 ? `91${digits}` : digits,
-      displayPhone: mobile ? `+91 ${mobile}` : String(item.phone || "").trim(),
-      businessName: String(item.businessName || "Business").trim(),
+      dedupKey,
+      waPhone,
+      displayPhone,
+      businessName: businessName || "Business",
       category: String(item.category || "").trim(),
       area,
       socials: { website: separated.website, instagram, facebook },

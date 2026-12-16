@@ -271,7 +271,11 @@
     <div class="toggles">
       <label class="check-row">
         <input type="checkbox" id="onlyMobile" checked />
-        Indian Mobile Only (10-digit 6–9xxxxxxxxx)
+        Indian Mobile Only for WhatsApp (6–9xxxxxxxxx)
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="includeNoPhone" checked />
+        Include places without mobile/phone (for IG/FB)
       </label>
       <label class="check-row">
         <input type="checkbox" id="dedupPhones" checked />
@@ -281,7 +285,10 @@
   </div>
 
   <div class="card">
-    <div id="statusText" style="font-size: 12px; color: #e2e8f0; font-weight: 500;">Open Google Maps and search for places.</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div id="statusText" style="font-size: 12px; color: #e2e8f0; font-weight: 500; flex: 1;">Open Google Maps and search for places.</div>
+      <button id="clearBtn" class="link-btn" style="color:#fb7185;display:none;flex-shrink:0;">Reset</button>
+    </div>
     <div class="progress-wrap">
       <div id="progressFill" class="progress-fill"></div>
     </div>
@@ -290,12 +297,17 @@
       <span>Scanned: <span id="scannedCount">0</span></span>
       <span>Skipped: <span id="skippedCount">0</span></span>
     </div>
+    <div id="skipBreakdownRow" style="display:none;margin-top:6px;align-items:center;justify-content:space-between;gap:6px;">
+      <div id="skipBreakdown" style="font-size:10px;color:#94a3b8;flex:1;"></div>
+      <button id="toggleSkipLogBtn" class="link-btn" style="font-size:10px;color:#fbbf24;flex-shrink:0;">View Skipped</button>
+    </div>
+    <div id="skipLogList" class="preview-list" style="display:none;max-height:110px;margin-top:6px;"></div>
   </div>
 
   <div id="previewCard" class="card" style="display: none;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
       <span style="font-size:11px;font-weight:700;color:#c4b5fd;">CAPTURED LEADS</span>
-      <button id="clearBtn" class="link-btn" style="color:#fb7185;">Clear Session</button>
+      <span style="font-size:10px;color:#94a3b8;">Latest first</span>
     </div>
     <div id="previewList" class="preview-list"></div>
   </div>

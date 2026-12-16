@@ -28,10 +28,12 @@ export function personalizeTemplate(template, lead, cleanTitle = true) {
 }
 
 export function buildWhatsAppUrl(template, lead, launchMode = "web", cleanTitle = true) {
+  const targetPhone = lead.waPhone || (lead.phone ? `91${lead.phone}` : "");
+  if (!targetPhone) return "";
+
   const encodedMsg = encodeURIComponent(
     personalizeTemplate(template, lead, cleanTitle),
   );
-  const targetPhone = lead.waPhone || `91${lead.phone}`;
 
   if (launchMode === "app" || isMobileDevice()) {
     return `whatsapp://send?phone=${targetPhone}&text=${encodedMsg}`;

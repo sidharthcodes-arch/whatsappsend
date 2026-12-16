@@ -11,12 +11,17 @@ const els = {
   rangeBtn: document.getElementById("rangeBtn"),
   stopBtn: document.getElementById("stopBtn"),
   onlyMobile: document.getElementById("onlyMobile"),
+  includeNoPhone: document.getElementById("includeNoPhone"),
   dedupPhones: document.getElementById("dedupPhones"),
   statusText: document.getElementById("statusText"),
   progressFill: document.getElementById("progressFill"),
   savedCount: document.getElementById("savedCount"),
   scannedCount: document.getElementById("scannedCount"),
   skippedCount: document.getElementById("skippedCount"),
+  skipBreakdownRow: document.getElementById("skipBreakdownRow"),
+  skipBreakdown: document.getElementById("skipBreakdown"),
+  toggleSkipLogBtn: document.getElementById("toggleSkipLogBtn"),
+  skipLogList: document.getElementById("skipLogList"),
   previewCard: document.getElementById("previewCard"),
   previewList: document.getElementById("previewList"),
   clearBtn: document.getElementById("clearBtn"),
@@ -27,6 +32,7 @@ const els = {
 
 let cachedLeads = [];
 let activeMapsTabId = null;
+let showSkipLog = false;
 
 async function getActiveTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -103,6 +109,9 @@ function renderPreview(leads) {
         l.instagram ? '<span class="tag tag-ig">IG</span>' : "",
         l.facebook ? '<span class="tag tag-fb">FB</span>' : "",
       ].join("");
+      const phoneLabel = l.phone
+        ? escapeHtml(l.phone)
+        : '<span style="color:#94a3b8;font-family:inherit;font-size:10px;">NO PHONE</span>';
       return `
         <div class="preview-item">
           <div class="lead-main">
@@ -110,7 +119,7 @@ function renderPreview(leads) {
             <div class="lead-meta">${escapeHtml(meta || l.address || "Google Maps")}</div>
           </div>
           <div class="lead-right">
-            <div class="lead-phone">${escapeHtml(l.phone)}</div>
+            <div class="lead-phone">${phoneLabel}</div>
             ${tags ? `<div class="badges">${tags}</div>` : ""}
           </div>
         </div>
@@ -129,9 +138,12 @@ function restoreUI() {
       "total",
       "scannedCount",
       "skippedCount",
+      "skipReasons",
+      "skippedLog",
       "leads",
       "queryLabel",
       "onlyMobile",
+      "includeNoPhone",
       "dedupPhones",
       "rangeStartKey",
       "rangeEndKey",
@@ -148,6 +160,9 @@ function restoreUI() {
       if (typeof data.onlyMobile === "boolean") {
         els.onlyMobile.checked = data.onlyMobile;
       }
+      if (typeof data.includeNoPhone === "boolean") {
+        els.includeNoPhone.checked = data.includeNoPhone;
+      }
       if (typeof data.dedupPhones === "boolean") {
         els.dedupPhones.checked = data.dedupPhones;
       }
@@ -157,6 +172,54 @@ function restoreUI() {
       els.skippedCount.textContent = String(data.skippedCount || 0);
       els.statusText.textContent = data.statusText || "Ready to scrape Google Maps.";
       els.downloadBtn.disabled = cachedLeads.length === 0;
+
+      const reasons = data.skipReasons || {};
+      const skippedLog = Array.isArray(data.skippedLog) ? data.skippedLog : [];
+      const reasonParts = [
+        reasons.noPhone ? `No phone: ${reasons.noPhone}` : "",
+        reasons.nonMobile ? `Landline/Other: ${reasons.nonMobile}` : "",
+        reasons.duplicate ? `Dup: ${reasons.duplicate}` : "",
+        reasons.notLoaded ? `Timeout: ${reasons.notLoaded}` : "",
+      ].filter(Boolean);
+      if (reasonParts.length > 0) {
+        els.skipBreakdownRow.style.display = "flex";
+        els.skipBreakdown.textContent = reasonParts.join(" · ");
+        els.toggleSkipLogBtn.style.display = skippedLog.length > 0 ? "inline-block" : "none";
+        els.toggleSkipLogBtn.textContent = showSkipLog
+          ? "Hide Skipped"
+          : `View Skipped (${skippedLog.length})`;
+      } else {
+        els.skipBreakdownRow.style.display = "none";
+        els.skipBreakdown.textContent = "";
+        showSkipLog = false;
+      }
+
+      if (showSkipLog && skippedLog.length > 0) {
+        els.skipLogList.style.display = "block";
+        els.skipLogList.innerHTML = skippedLog
+          .slice()
+          .reverse()
+          .map(
+            (s) => `
+            <div class="preview-item">
+              <div class="lead-main">
+                <div class="lead-name">${escapeHtml(s.title)}</div>
+                <div class="lead-meta">${escapeHtml(s.reason)}${s.rawPhone ? ` · ${escapeHtml(s.rawPhone)}` : ""}</div>
+              </div>
+            </div>
+          `,
+          )
+          .join("");
+      } else {
+        els.skipLogList.style.display = "none";
+        els.skipLogList.innerHTML = "";
+      }
+
+      const hasSessionData =
+        cachedLeads.length > 0 ||
+        (data.scannedCount || 0) > 0 ||
+        Boolean(data.rangeStartKey);
+      els.clearBtn.style.display = hasSessionData && !isScraping ? "inline-block" : "none";
 
       const total = data.total || 0;
       const current = data.current || 0;
@@ -192,13 +255,14 @@ async function triggerScrape(mode) {
   const queryLabel = els.queryLabel.value.trim();
   const batchLimit = Math.max(1, Number(els.batchLimit.value) || 25);
   const onlyMobile = els.onlyMobile.checked;
+  const includeNoPhone = els.includeNoPhone.checked;
   const dedupPhones = els.dedupPhones.checked;
 
-  await chrome.storage.local.set({ queryLabel, onlyMobile, dedupPhones });
+  await chrome.storage.local.set({ queryLabel, onlyMobile, includeNoPhone, dedupPhones });
 
   chrome.tabs.sendMessage(activeMapsTabId, {
     action: "START_SCRAPING",
-    options: { mode, batchLimit, onlyMobile, dedupPhones, queryLabel },
+    options: { mode, batchLimit, onlyMobile, includeNoPhone, dedupPhones, queryLabel },
   });
 }
 
@@ -229,11 +293,20 @@ els.queryLabel.addEventListener("input", () => {
 els.onlyMobile.addEventListener("change", () => {
   chrome.storage.local.set({ onlyMobile: els.onlyMobile.checked });
 });
+els.includeNoPhone.addEventListener("change", () => {
+  chrome.storage.local.set({ includeNoPhone: els.includeNoPhone.checked });
+});
 els.dedupPhones.addEventListener("change", () => {
   chrome.storage.local.set({ dedupPhones: els.dedupPhones.checked });
 });
 
+els.toggleSkipLogBtn.addEventListener("click", () => {
+  showSkipLog = !showSkipLog;
+  restoreUI();
+});
+
 els.clearBtn.addEventListener("click", () => {
+  showSkipLog = false;
   chrome.storage.local.set({
     isScraping: false,
     isFinished: false,
@@ -242,6 +315,8 @@ els.clearBtn.addEventListener("click", () => {
     total: 0,
     scannedCount: 0,
     skippedCount: 0,
+    skipReasons: { noPhone: 0, nonMobile: 0, duplicate: 0, notLoaded: 0 },
+    skippedLog: [],
     leads: [],
     seenKeys: [],
     seenPhones: [],
