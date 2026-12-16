@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bigri Batta Maps Scraper</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 370px;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #070512;
+      color: #f1f5f9;
+      padding: 15px;
+      font-size: 13px;
+    }
+    .card {
+      background: #0c091c;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      margin-bottom: 10px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.2px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .pill {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .pill.warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: #0a0817;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+    }
+    input:focus {
+      border-color: #7c3aed;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .check-row input { accent-color: #7c3aed; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-violet {
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      color: #fff;
+    }
+    .btn-emerald {
+      background: #10b981;
+      color: #022c22;
+      font-weight: 700;
+    }
+    .btn-danger {
+      background: #e11d48;
+      color: #fff;
+    }
+    .btn-ghost {
+      background: #151029;
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .btn-ghost:hover { background: #1c1636; }
+    .progress-wrap {
+      width: 100%;
+      height: 6px;
+      background: #0a0817;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #7c3aed, #10b981);
+      transition: width 0.2s;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .stats-row strong { color: #34d399; }
+    .preview-list {
+      max-height: 155px;
+      overflow-y: auto;
+      background: #070512;
+      border-radius: 8px;
+      padding: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .preview-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 11px;
+    }
+    .preview-item:last-child { border-bottom: none; }
+    .lead-main {
+      min-width: 0;
+      flex: 1;
+    }
+    .lead-name {
+      color: #f8fafc;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lead-meta {
+      font-size: 10px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lead-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .lead-phone {
+      color: #34d399;
+      font-family: monospace;
+      font-size: 11px;
+    }
+    .badges {
+      display: flex;
+      gap: 3px;
+      justify-content: flex-end;
+      margin-top: 2px;
+    }
+    .tag {
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .tag-web { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+    .tag-ig { background: rgba(244, 114, 182, 0.15); color: #f472b6; }
+    .tag-fb { background: rgba(96, 165, 250, 0.15); color: #60a5fa; }
+    .footer-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #a78bfa;
+      cursor: pointer;
+      font-size: 11px;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <img src="icons/icon.png" alt="Bigri Batta" />
+      <div>
+        <div class="brand-title">Bigri Batta Scraper</div>
+        <div class="brand-sub">Google Maps → Outreach CSV</div>
+      </div>
+    </div>
+    <span id="mapsStatusPill" class="pill warn">Checking tab...</span>
+  </div>
+
+  <div class="card">
+    <label class="field-label" for="queryLabel">Campaign / CSV File Name (auto-fills Area on import)</label>
+    <input type="text" id="queryLabel" placeholder="e.g. Siliguri - Cafes" />
+
+    <div class="row" style="margin-top: 9px;">
+      <div style="width: 90px;">
+        <label class="field-label" for="batchLimit">Batch Limit</label>
+        <input type="number" id="batchLimit" min="1" max="500" value="25" />
+      </div>
+      <div style="flex: 1; display: flex; gap: 6px; align-self: flex-end;">
+        <button id="startBatchBtn" class="btn btn-violet" style="flex: 1;">Start Batch</button>
+        <button id="extractAllBtn" class="btn btn-ghost" title="Scroll until end of Google Maps list">∞ All</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top: 8px;">
+      <button id="rangeBtn" class="btn btn-ghost" style="flex: 1;">Mark Range (Start → End)</button>
+      <button id="stopBtn" class="btn btn-danger" style="display: none; flex: 1;">⏹ Stop Scraping</button>
+    </div>
+
+    <div class="toggles">
+      <label class="check-row">
+        <input type="checkbox" id="onlyMobile" checked />
+        Indian Mobile Only (10-digit 6–9xxxxxxxxx)
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="dedupPhones" checked />
+        Skip duplicate phone numbers
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div id="statusText" style="font-size: 12px; color: #e2e8f0; font-weight: 500;">Open Google Maps and search for places.</div>
+    <div class="progress-wrap">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+    <div class="stats-row">
+      <span>Saved: <strong id="savedCount">0</strong></span>
+      <span>Scanned: <span id="scannedCount">0</span></span>
+      <span>Skipped: <span id="skippedCount">0</span></span>
+    </div>
+  </div>
+
+  <div id="previewCard" class="card" style="display: none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:11px;font-weight:700;color:#c4b5fd;">CAPTURED LEADS</span>
+      <button id="clearBtn" class="link-btn" style="color:#fb7185;">Clear Session</button>
+    </div>
+    <div id="previewList" class="preview-list"></div>
+  </div>
+
+  <div class="row">
+    <button id="downloadBtn" class="btn btn-emerald" style="flex: 1;" disabled>
+      Download Bigri Batta CSV
+    </button>
+  </div>
+
+  <div class="footer-links">
+    <span id="rangeInfo">10 columns auto-mapped</span>
+    <button id="openAppBtn" class="link-btn">Open Bigri Batta ↗</button>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

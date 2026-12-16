@@ -42,13 +42,11 @@ Every AI agent working on this repository **must** follow these rules before and
 ## 2. Technology Stack and Architecture
 
 ### Workspace Layout
-- `../maps-csv/` *(parent folder outside `whatsappsend` git repo)*: Manifest V3 Chrome Extension (`manifest.json`, `content.js`, `popup.html`, `popup.js`) that scrapes Google Maps into CSV.
 - `whatsappsend/` *(Git repo `github.com:sidharthcodes-arch/whatsappsend.git`, branch `main`)*:
   - `client/` — Production React + Vite + Tailwind SPA.
   - `server/` — Production Node.js / Express MVC + Mongoose REST API.
+  - `extension/` — Manifest V3 Chrome Extension (`manifest.json`, `shared.js`, `content.js`, `popup.html`, `popup.js`, `icons/icon.png`, `README.md`) tailored to scrape Google Maps and export 10-column Bigri-Batta-ready CSVs.
   - `agents/` — Project memory, planning & architecture docs (`agent_memory.md`, `db_architecture.md`, `implementation_plan.md`).
-  - `extension/` — Empty directory (`[LEGACY / UNUSED]`).
-  - `index.html`, `scraper.js`, `logo.png` — Root legacy standalone single-file version (`[LEGACY]`).
 
 ### Frontend (`client/`)
 - **Framework:** React `^18.3.1`, Vite (`@vitejs/plugin-react ^4.3.4`), ES modules (`"type": "module"`).
@@ -77,7 +75,7 @@ Every AI agent working on this repository **must** follow these rules before and
 
 | Feature | How It Works | Status | Dependencies / Limitations |
 |---|---|---|---|
-| **Google Maps CSV Scraper** (`../maps-csv/`) | Chrome MV3 content script scrolls Google Maps listings (`Start` for `N` more leads, `Extract All` until end of list, or visual `Mark Start` / `Mark End` range markers on page) and exports normalized CSV | `[IMPLEMENTED]` | Desktop Chrome only |
+| **Google Maps CSV Scraper** (`extension/`) | Chrome MV3 extension scrolls Google Maps listings (`Start Batch` for `N` leads, `∞ All` until end of list, or visual `Mark Range` Start/End markers), polls detail panels, strips `"Visited link"`, classifies Website/IG/FB links, and exports 10-column Bigri Batta CSV named from the search query | `[IMPLEMENTED]` | Desktop Chrome / Chromium browsers only |
 | **Auth & Local Preview Mode** | JWT register/login (`/api/auth/register`, `/login`, `/me`); auto-creates default workspace; Preview mode stores demo data in `localStorage` | `[IMPLEMENTED]` | Preview mode data stays local to browser `localStorage` |
 | **Multi-Tenant Workspaces** | Users own/join multiple workspaces (`owner`, `admin`, `member`); `x-workspace-id` isolates all CRM queries | `[IMPLEMENTED]` | Switching workspace updates `User.defaultWorkspaceId` via `/select` |
 | **Campaigns Management** | Create/update/delete campaigns (`name`, `area`, `niche`, `status`) with per-campaign lead funnel stats | `[IMPLEMENTED]` | Campaign names must be unique per workspace |
@@ -222,7 +220,7 @@ Full field-by-field schema documentation lives in **[`agents/db_architecture.md`
 - **In Progress / Unverified in Production:**
   - Super Admin v1 + `CLIENT_ORIGIN` trim pushed to `main` (`9255994`); Super Admin → Credentials + Social Enrichment changes are uncommitted locally and require local + production end-to-end testing (`SUPER_ADMIN_EMAILS` and `CONFIG_ENCRYPTION_KEY` on Heroku + redeploy).
 - **Known Limitations & Technical Debt:**
-  - Legacy root files (`whatsappsend/index.html`, `whatsappsend/scraper.js`, empty `whatsappsend/extension/`) and `server/vercel.json` remain in repo as unused clutter.
+  - `server/vercel.json` remains in `server/` (unused for Heroku deploy).
   - `App.jsx` fetches `/api/leads?limit=500` hardcoded; workspaces exceeding 500 leads will need pagination UI.
   - No automated test suite (`jest` / `vitest`) exists yet.
 
@@ -276,6 +274,7 @@ Full field-by-field schema documentation lives in **[`agents/db_architecture.md`
 | 2026-12-12 | *Docs updated* | Updated `implementation_plan.md`, `db_architecture.md`, and `agent_memory.md` to manage all enrichment/alert API keys & caps exclusively in DB via a new **Super Admin → Credentials** tab instead of `.env` | `whatsappsend/agents/implementation_plan.md`, `db_architecture.md`, `agent_memory.md` | Docs only; no code modified |
 | 2026-12-12 | *Pending commit* | Implemented **Super Admin → Credentials** (`ProviderCredentials`, AES-256-GCM via `CONFIG_ENCRYPTION_KEY`, `AdminCredentialsPage`, `/api/admin/credentials`), **Auto-Find IG / FB** (`ApiQuotaUsage`, SSRF-safe website crawl + Brave/Serper/SerpApi waterfall, Resend limit alerts, `SocialEnrichBar`, per-lead & Select All checkboxes for **Auto-Find Selected**, `MissingSocialAction`, IG Profile/DM toggle, inline handle save), and `favicon.png` | `server/models/`, `server/utils/cryptoConfig.js`, `server/utils/socialUrls.js`, `server/services/`, `server/controllers/`, `server/routes/`, `client/public/favicon.png`, `client/index.html`, `client/src/pages/admin/AdminCredentialsPage.jsx`, `client/src/components/`, `client/src/utils/whatsapp.js`, `client/src/App.jsx` | Existing leads default to `socialsCheckedAt: null`; requires `CONFIG_ENCRYPTION_KEY` in `.env` / Heroku Config Vars |
 | 2026-12-12 | `../maps-csv/` | Added **∞ Extract All** button, batched `saveLeads` (every 10 leads), `textContent` end-check, faster panel polling, and per-run incremental counting + scroll resume (`sessionAdded`, `lastScrollTop`) | `../maps-csv/popup.html`, `../maps-csv/popup.js`, `../maps-csv/content.js` | Extension-only (`maps-csv` is outside `whatsappsend` git repo); reload unpacked extension in `chrome://extensions` |
+| 2026-12-16 | *Pending commit* | Built dedicated Bigri Batta MV3 Chrome Extension inside `extension/` (10-column CSV schema, smart panel polling, auto-scroll batch/all/range modes, `Visited link` cleanup, Indian mobile & phone dedup, search-query filename auto-area, floating in-page widget) and removed legacy root `index.html`, `scraper.js`, `logo.png` | `extension/`, removed root `index.html`, `scraper.js`, `logo.png`, `agents/agent_memory.md` | Load `whatsappsend/extension/` unpacked in `chrome://extensions`; zero backend/client changes required |
 
 ---
 

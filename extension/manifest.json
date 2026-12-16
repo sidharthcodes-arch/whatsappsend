@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Bigri Batta — Google Maps Lead Scraper",
+  "version": "2.0.0",
+  "description": "Scrapes Google Maps listings with auto-scroll, range markers, and exports clean CSVs tailored for Bigri Batta outreach.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://www.google.com/maps/*",
+    "*://maps.google.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon.png",
+    "48": "icons/icon.png",
+    "128": "icons/icon.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Bigri Batta Maps Scraper",
+    "default_icon": {
+      "16": "icons/icon.png",
+      "48": "icons/icon.png",
+      "128": "icons/icon.png"
+    }
+  }
+}
